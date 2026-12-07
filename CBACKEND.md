@@ -1,6 +1,8 @@
 # RAMEN C backend: design (Step 4, part 4a)
 
-Status: **DRAFT, waiting for the author's answers** (section 9). No backend code is written yet.
+Status: **ACCEPTED** (2026-12-07). The author accepted every recommendation in section 9,
+including 5g, with one correction now in section 1: the call site (for the trail and for
+`too_deep`) is recorded by the **caller**, not the callee.
 
 ## 0. What this step does, in one picture
 
@@ -52,19 +54,37 @@ static int64_t r_fib(int64_t n);             /* every function declared first (m
 /* fn fib(n: int) -> int   (fib.rmn, line 2) */
 static int64_t r_fib(int64_t n) {
     bool t0; int64_t t1, t2, t3, t4, t5;     /* one C variable per IR slot */
-    RT_ENTER(SITE_3);                        /* depth counter + call trail (question 2) */
 entry:
     t0 = n < 2;
     if (t0) goto base; else goto rec;
 base:
-    RT_LEAVE(); return n;
+    return n;
 rec:
-    t1 = rt_sub_i(n, 1, SITE_1);              /* line 4: checked, traps on overflow */
+    t1 = rt_sub_i(n, 1, 1);                   /* line 4: checked, trap site 1 */
+    rt_push(2);                               /* call site 2: line 4, inside fib */
+    t2 = r_fib(t1);
+    rt_pop();
     ...
 }
 
-int main(void) { rt_start(); r_main(); return rt_finish(); }
+int main(void) { rt_start(); rt_push(0); r_main(); rt_pop(); return rt_finish(); }
 ```
+
+**The call site belongs to the caller (corrected after review).** The line in the call trail
+and the line of a `too_deep` error are the line of the *call*, which only the caller knows: the
+same function can be called from many lines. So every `call` instruction is a **call site**
+with its own number, and the caller does the bookkeeping around the call:
+
+- `rt_push(site)`: if the depth is already 100, trap `too_deep` at this site's line and column
+  (the message names the function being called; the error is "in" the caller, and the trail
+  does not include this call, exactly like the IR interpreter). Else store the site in
+  `rt_trail[depth]` and add 1 to the depth.
+- `rt_pop()`: subtract 1 from the depth (after the call returns).
+- Site 0 is the top-level `main()` line of the file, with caller `<program>`. (If the file has
+  no `main()` line, like `ramen run --ir`, that frame is left out of the trail.)
+
+The callee does nothing at all. A trap prints `rt_trail[0 .. depth-1]`: for each, the site's
+line, its caller's name and its source line, all constants.
 
 **The runtime header** `runtime/ramen_rt.h` holds the small helpers every program needs: checked
 `add/sub/mul/neg` (using the compiler builtins `__builtin_add_overflow` and friends), floor
@@ -118,8 +138,9 @@ file as a table of string constants. Only two things are known only at run time:
 2. **The call trail**: which calls are open when the trap happens.
 
 **The call trail is cheap here.** We need a depth counter anyway, for the 100-deep limit. The
-trail is one more line next to it: `rt_trail[rt_depth] = SITE_ID;` (an array of 100 small
-numbers). That is **one extra store per call**, with no memory allocation. Each call site's
+trail is one more line next to it, done by the **caller** at the call site:
+`rt_trail[rt_depth] = SITE_ID;` (an array of 100 small numbers; section 1). That is **one extra
+store per call**, with no memory allocation. Each call site's
 line, caller name and source text are, again, constants in the table. I expect it to cost a
 few percent at most on `fib(30)`, which is the worst case (a program that does nothing but
 call). I will measure it in the speed report.
@@ -360,6 +381,10 @@ All new tests that need zig **skip** with the message "zig is not installed (win
    cases, nan/inf/-0.0 printing, and the 100-deep recursion trap (exists: `deep_recursion.rmn`).
 4. **One merged-streams test**: stdout and stderr into the same pipe, to prove the output comes
    before the error.
+4b. **Call sites (asked for in review)**: a new `tests/native` program where one function is
+   called from two different lines and traps, and a recursive function whose trap happens a few
+   calls deep, so the traceback must show the right line for every frame. Run on all four
+   engines (tree walker, VM, IR interpreter, `.exe`) and the stderr must match.
 5. **Random programs**: the numeric generators of `tests/test_ir_fuzz.py` (450 expression
    programs, 120 loop programs: 570 in total, fixed seeds), compared with the IR interpreter.
    Building 570 `.exe` files one by one would take minutes, so I propose (question 6) to put a

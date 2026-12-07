@@ -132,8 +132,8 @@ call). I will measure it in the speed report.
 
 **Recommendation: level C, everything byte for byte the same as `ramen run --ir`.** Then the
 tests are simple ("stderr must be equal") and you never get a different error from the `.exe`.
-If the speed report shows the trail costs more than I think, a build flag `--no-trail` can turn
-it off later.
+For speed measurements, the flag `--bench-no-positions` (section 5g) can turn the positions and
+the trail off; the default keeps them on.
 
 **The one real difference: the file name.** `ramen.py` prints the file **relative to the folder
 you are in when you run it** (`tests\native\div_zero.rmn`), or the full path when the file is
@@ -310,6 +310,31 @@ may fix it, but to be safe I propose this order:
 
 If none is found: the "zig missing" message. (Question 5f.)
 
+**g. Benchmark-only switches (the author's rule, 2026-12-07).** Three groups of checks can each
+be switched off with a build flag, **for speed measurements only**. All three are **on by
+default**; a normal `ramen build` never turns any of them off.
+
+```
+ramen build file.rmn --bench-no-overflow    -> add/sub/mul/neg.i wrap around instead of trapping
+ramen build file.rmn --bench-no-positions   -> a trap prints only the message (level A of section 2)
+ramen build file.rmn --bench-no-frozen      -> writes to frozen lists are not checked (Stage 5)
+```
+
+- Each flag becomes one C macro (`RAMEN_NO_OVERFLOW_CHECKS`, `RAMEN_NO_POSITIONS`,
+  `RAMEN_NO_FROZEN_CHECKS`) passed with `-D`, so the generated `.c` file is the same; only
+  `ramen_rt.h` changes what the helpers do.
+- **No undefined behaviour even with the flags.** `--bench-no-overflow` wraps (the result of
+  `__builtin_add_overflow` is used and the flag ignored), it never leaves signed overflow to C.
+  Checks that protect against undefined behaviour or a crash stay on: division by zero,
+  `MIN // -1` (a hardware crash on x86) and the `f2i` range check.
+- `--bench-no-positions` replaces the earlier `--no-trail` idea: it drops the `-->` line, the
+  source line, `Fix:` and the call trail, but keeps the message and exit code 1.
+- `--bench-no-frozen` has nothing to switch off in part 4a (no lists yet). It is accepted and
+  does nothing until Stage 5 adds lists.
+- When any flag is used, `ramen build` prints a warning on stderr ("benchmark build: overflow
+  checks are off, results may differ from ramen run"). The differential tests build only with
+  the defaults; one extra test per flag checks that the flag really removes the check.
+
 ---
 
 ## 6. Tests
@@ -391,6 +416,9 @@ Please answer each one (for example "1 yes, 2 yes, 3 yes, ...").
    c. `-mcpu=baseline` (runs on any 64-bit PC, a little slower) or zig's default (this CPU
       only, a little faster)? *Recommend baseline.*
    f. Finding zig: `RAMEN_ZIG`, then PATH, then the winget folder. *Recommend yes.*
+   g. (Already decided by you: checks can be switched off for benchmarks, on by default.)
+      Are the names in section 5g fine, and is keeping division and `f2i` checks on fine?
+      *Recommend yes.*
 6. **Tests**: as in section 6, including running the random programs in **batches in one `.exe`**.
    *Recommend yes.*
 7. a. Compile only `main` and what it calls. *Recommend yes.*

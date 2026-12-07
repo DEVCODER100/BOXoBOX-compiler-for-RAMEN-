@@ -1,0 +1,401 @@
+# RAMEN C backend: design (Step 4, part 4a)
+
+Status: **DRAFT, waiting for the author's answers** (section 9). No backend code is written yet.
+
+## 0. What this step does, in one picture
+
+```
+source (.rmn) -> lexer -> parser -> checker -> typed tree -> IR
+                                                            |
+                                                            +-> IR interpreter (the reference)
+                                                            +-> C code -> zig cc -> .exe   (this step)
+```
+
+`ramen build file.rmn` turns the IR of `main` (and every function it calls) into one C file,
+gives it to `zig cc`, and gets a real Windows program. That program must print **exactly** what
+`ramen run --ir file.rmn` prints: the same stdout, the same error text, the same exit code.
+
+Part 4a only does the **numeric core**: `int` (i64), `float` (f64), `bool`, unit (`-> None`), and
+the 38 IR instructions that work on them:
+
+```
+copy i2f f2i round
+add.i sub.i mul.i neg.i floordiv.i mod.i truediv.i
+add.f sub.f mul.f neg.f div.f floordiv.f mod.f
+lt.i le.i gt.i ge.i  lt.f le.f gt.f ge.f  eq ne not
+call print range.len
+jump branch ret trap          (the 4 terminators)
+```
+
+Anything else (a `str`, `list`, `option` or `result` slot, or any other instruction) gives
+"the C backend does not support X yet". I checked: **18 of the 42 programs in `tests/native/`**
+use only the core (fib, gcd, collatz, primes, factorial, isqrt, power, float_average,
+floor_table, nested_loops, break_continue, mutual, shadowing, short_circuit, unit_functions,
+div_zero, convert_trap, deep_recursion). The other 24 use strings or lists and must get a
+clear refusal.
+
+Baseline at the start of 4a (master, v0.4.0): **634 tests passed, 2,158 subtests, `compare.py`
+33 same.** Zig 0.17.1 is installed (see question 5f about how it is found).
+
+---
+
+## 1. Output layout: one `.c` file + `runtime/ramen_rt.h`
+
+**What the compiler writes.** One C file per program:
+
+```c
+/* made by ramen build from fib.rmn -- do not edit */
+#include "ramen_rt.h"
+
+static int64_t r_fib(int64_t n);             /* every function declared first (mutual recursion) */
+
+/* fn fib(n: int) -> int   (fib.rmn, line 2) */
+static int64_t r_fib(int64_t n) {
+    bool t0; int64_t t1, t2, t3, t4, t5;     /* one C variable per IR slot */
+    RT_ENTER(SITE_3);                        /* depth counter + call trail (question 2) */
+entry:
+    t0 = n < 2;
+    if (t0) goto base; else goto rec;
+base:
+    RT_LEAVE(); return n;
+rec:
+    t1 = rt_sub_i(n, 1, SITE_1);              /* line 4: checked, traps on overflow */
+    ...
+}
+
+int main(void) { rt_start(); r_main(); return rt_finish(); }
+```
+
+**The runtime header** `runtime/ramen_rt.h` holds the small helpers every program needs: checked
+`add/sub/mul/neg` (using the compiler builtins `__builtin_add_overflow` and friends), floor
+division and remainder, `range.len`, `f2i`, `round`, `truediv.i`, the call-depth counter, the
+trap function (prints the error and exits), and printing of ints, floats and bools.
+
+**Why a header and not a separate library (a `.lib` or `.o`)?**
+- A header is just C text that gets pasted into the program, so there is **nothing to build in
+  advance** and nothing to keep in step with the zig version: `zig cc` compiles everything in
+  one go.
+- All helpers are `static inline`, so the C compiler can **inline them into the loop**. A
+  checked add then costs a single `add` plus a `jo` (jump if overflow), not a function call.
+  With a library that would need link-time optimisation.
+- The runtime is small (a few hundred lines). When it grows (strings, lists, memory in
+  Stages 5 and 6) it can become a `.c` file compiled next to the program, without changing
+  the generated code.
+
+C names: RAMEN functions become `r_<name>` and slots stay as they are, with a prefix if needed,
+so a RAMEN function or variable called `main`, `int` or `printf` can never clash with C.
+
+---
+
+## 2. Runtime errors: what a compiled program prints on a trap
+
+Today `ramen run --ir tests/native/div_zero.rmn` prints, on **stderr**, after flushing stdout:
+
+```
+Traceback (most recent call last):
+  File "tests\native\div_zero.rmn", line 11, in <program>
+    main()
+  File "tests\native\div_zero.rmn", line 8, in main
+    print(ratio(1, 0))
+RuntimeError: division by zero
+  --> tests\native\div_zero.rmn, line 3, column 14 (in ratio)
+        return a // b
+                 ^
+Fix: Check the number you divide by before dividing.
+```
+
+and exits with code **1**.
+
+**The good news: nearly all of this is known when the program is built.** Every trap site (one
+instruction that can trap) has a fixed line, column, function name, source line, `^` position
+and `Fix:` text. `ramen.py` chooses the fix from words in the message, and those words do not
+depend on the numbers in it. So the compiler can work all of that out once, and put it in the C
+file as a table of string constants. Only two things are known only at run time:
+
+1. **The numbers in a message**: the `x` in `cannot turn inf into an int`, the `f` in
+   `does 'down' ever stop?` (the function name is also known at build time). The runtime fills
+   them in.
+2. **The call trail**: which calls are open when the trap happens.
+
+**The call trail is cheap here.** We need a depth counter anyway, for the 100-deep limit. The
+trail is one more line next to it: `rt_trail[rt_depth] = SITE_ID;` (an array of 100 small
+numbers). That is **one extra store per call**, with no memory allocation. Each call site's
+line, caller name and source text are, again, constants in the table. I expect it to cost a
+few percent at most on `fib(30)`, which is the worst case (a program that does nothing but
+call). I will measure it in the speed report.
+
+| Level | What matches | Cost in the compiled program |
+|---|---|---|
+| A | message, line, column, exit code 1 | nothing worth mentioning |
+| B | + `-->` line, function name, source line with `^`, `Fix:` | a table of strings (a few hundred bytes for each trap site) |
+| C | + the whole `Traceback` with every call | + one store per call (next to the depth counter we need anyway) |
+
+**Recommendation: level C, everything byte for byte the same as `ramen run --ir`.** Then the
+tests are simple ("stderr must be equal") and you never get a different error from the `.exe`.
+If the speed report shows the trail costs more than I think, a build flag `--no-trail` can turn
+it off later.
+
+**The one real difference: the file name.** `ramen.py` prints the file **relative to the folder
+you are in when you run it** (`tests\native\div_zero.rmn`), or the full path when the file is
+not under that folder. An `.exe` can be copied anywhere and run from anywhere. Options:
+
+- **(a, recommended)** Put the full path of the source file in the `.exe` (from build time).
+  At run time, do the same as `ramen.py`: if the path starts with the current folder, print it
+  relative, else print it in full. That is about 20 lines of C (`GetCurrentDirectoryW` and a
+  comparison that ignores upper/lower case, like Windows does), and it matches `ramen run --ir`
+  exactly in all the tests.
+- (b) Always print the path exactly as it was given to `ramen build`. Simpler, but it differs
+  from the interpreter when you run the `.exe` from another folder.
+
+The **source lines** shown under the error are copied into the `.exe` at build time. If you edit
+the `.rmn` file after building, the `.exe` still shows the old line (which is the code it really
+runs, so that is the honest answer).
+
+**Exit code**: 1 on a trap, 0 otherwise, like `ramen run`.
+
+---
+
+## 3. Float printing: exactly Python's `repr`
+
+RAMEN prints a float like Python's `repr`: the **shortest** text that reads back to the same
+number, laid out with Python's rules. C's `printf("%g")` does not do that (`0.1` with 17 digits
+is `0.10000000000000001`; `%g` gives 6 digits, so it loses information).
+
+**Step 1: find the shortest digits.** For `p = 1, 2, ..., 17`: print with `snprintf("%.*e",
+p - 1, x)`, read it back with `strtod`; the first `p` that gives back exactly `x` is the shortest.
+(17 digits always work for a double.)
+
+There is one rare trap in this simple loop: near a power of two the gap between doubles is
+smaller on one side, and the *correctly rounded* `p`-digit text can miss while its **neighbour**
+(last digit one up or one down) reads back fine. Python would print that neighbour. So for each
+`p` I also try the two neighbours, and keep the one closest to `x`. The test below decides
+whether that is enough. If it is not, the fallback is to put a known shortest-float algorithm
+(Ryu, about 1,000 lines of public-domain C) into the runtime.
+
+**Step 2: lay it out like Python.** With the digits `d1 d2 ... dn` and the decimal exponent `e`
+(the number is `d1.d2...dn x 10^e`):
+- if `-4 <= e < 16`: plain notation, and add `.0` if there is no fraction
+  (`2.0`, `0.0001`, `1000000000000000.0`, `0.1`);
+- else scientific: `d1.d2...dn` (no `.0` when there is one digit), then `e`, a sign, and at
+  least 2 exponent digits (`1e+16`, `1e-05`, `1.5e+300`, `5e-324`);
+- the special values: `inf`, `-inf`, `nan` (Python never prints `-nan`), `-0.0`.
+
+The same function is used for trap messages (`cannot turn inf into an int`,
+`cannot round nan`), so errors print floats the same way too.
+
+**How it is tested** (in step 1, before any code generation):
+- A tiny C test program `runtime/test_rt.c`, built by `zig cc` from the Python tests. It reads
+  doubles as **16 hex digits of their bits** (so nothing is lost on the way) and prints its repr
+  of each one.
+- Python makes the expected text with `repr(struct.unpack('<d', bits)[0])`.
+- Values: a fixed list (`0.1`, `0.2`, `0.3`, `1/3`, `1e16`, `1e15`, `9999999999999998.0`,
+  `1e-4`, `1e-5`, `1e22`, `1e23`, `inf`, `-inf`, `nan`, `-0.0`, `0.0`, `5e-324`, `2.2250738585072014e-308`,
+  `1.7976931348623157e308`, `2**53`, `2**53 + 2`, every power of two from `2**-1074` to `2**1023`,
+  and every power of ten from `1e-320` to `1e308`), plus **1,000,000 random bit patterns**
+  (fixed seed) and 100,000 random "nice" numbers (short decimals like `12.5`, `0.07`). One run
+  of the C program handles all of them at once, so the test takes a few seconds.
+
+---
+
+## 4. Integer details
+
+All checked arithmetic is done **without undefined behaviour** (in C, a signed overflow is
+"undefined behaviour": the compiler may assume it never happens and do strange things):
+
+| Instruction | How |
+|---|---|
+| `add.i sub.i mul.i` | `__builtin_add_overflow(a, b, &r)` (and `sub`, `mul`): true means overflow, then trap |
+| `neg.i` | `__builtin_sub_overflow(0, a, &r)`: `-MIN` traps |
+| `floordiv.i` | `b == 0` traps `div_zero`; `a == MIN && b == -1` traps `overflow`; then `q = a / b`, and `q - 1` if the remainder is not 0 and has the other sign than `b` |
+| `mod.i` | `b == 0` traps `div_zero`; **`b == -1` gives 0 without dividing** (`MIN % -1` is undefined in C, even though the answer is 0); then `r = a % b`, and `r + b` if `r` is not 0 and has the other sign than `b` |
+| `range.len` | `step == 0` traps `range_step`; the length is counted in **unsigned 64-bit** arithmetic (`range(MIN, MAX)` has 2^64 - 1 numbers, which does not fit in an i64); more than **1,000,000** traps `range_big` (exactly 1,000,000 is fine) |
+| `f2i` (`int(x)`) | first nan/inf traps `convert` (`cannot turn nan into an int`), then the range: it fits only if `-2^63 <= x < 2^63` (both are exact doubles), else `overflow`; then the C cast (now safe) cuts toward zero |
+| `round` | nan/inf traps `convert` (`cannot round inf`); `nearbyint` (halves go to the even number, like Python); then the same range check; then the cast |
+| constants | `INT64_MIN` is written `(-9223372036854775807 - 1)` (C has no way to write that literal directly); floats as **hex floats** (`0x1.999999999999ap-4 /* 0.1 */`) so no digit is lost; `INFINITY`, `NAN`, `-0.0` |
+
+**`truediv.i` (int `/` int) is the hidden big item.** Python gives the **exactly rounded**
+quotient of two ints, and `(double)a / (double)b` is only the same when both fit in 53 bits
+(`|a|, |b| <= 2^53`). Above that, converting first rounds twice. Real example (checked in
+Python): `9007199254740993 / 3` is `3002399751580331.0`, but
+`float(9007199254740993) / 3.0` is `3002399751580330.5`. Plan:
+- fast path: both `|a|` and `|b|` are at most 2^53, so use the plain double division (exactly what
+  Python does there);
+- slow path: an exact long division with `unsigned __int128` (shift `|a|` up, divide, keep a
+  "sticky" bit for the remainder), then round half to even to 53 bits, then put the sign back.
+  About 40 lines, and tested against Python on 200,000 random big pairs (and edges:
+  `MIN / -1`, `MIN / 1`, `MAX / 3`, powers of two).
+
+This is more work than the rest of the integer rules, but not "much bigger than expected".
+
+**`floordiv.f` and `mod.f`** are ported **line for line from CPython's `float_divmod`** (not
+`floor(x / y)`, which is wrong for some numbers): `fmod`, the sign of the remainder follows the
+divisor, a zero remainder gets the divisor's sign with `copysign`, and the floor of the quotient
+is adjusted. Division by `0.0` **and** `-0.0` traps `div_zero`. Tested against Python on random
+pairs including negatives, `-0.0`, `inf`, `nan` and huge values.
+
+**Printing ints**: our own small routine (not `printf("%lld")`), so `INT64_MIN` and every other
+value prints the same on every C library.
+
+**stdout and stderr order.** stdout gets a big buffer (fast: `print` in a loop does not call
+Windows for every line). Before an error is written to stderr, stdout is **flushed**, exactly
+as `ramen.py` does (`sys.stdout.flush()` before `print_problem`). So in a terminal, the output
+comes first and then the error, in the right order. At the normal end the buffer is flushed too.
+**Line ends**: Python on Windows writes `\r\n` for each `print` (I checked: `a\r\n`), and C's
+stdout in text mode does the same, so the bytes are equal. A test checks the bytes.
+
+**The 100-deep call limit**: the counter starts at 0; calling `main` is the first call; a call
+when the depth is already 100 traps `too_deep` at the call's line and column, with the name of
+the function being called. 100 C frames are tiny, so the C stack can never overflow.
+
+---
+
+## 5. The build command
+
+```
+ramen build file.rmn               -> file.exe (next to where you are, named after the file)
+ramen build file.rmn -o out.exe    -> out.exe
+ramen build file.rmn --emit-c      -> also keeps file.c next to the .exe
+ramen build file.rmn --run         -> builds, then runs it (its exit code becomes ramen's)
+```
+
+**a. What happens.** check -> lower -> "is this in the numeric core?" -> write the C file into a
+temporary folder (with a copy of `ramen_rt.h` next to it, so no `-I` path with spaces is
+needed) -> run `zig cc` -> move the `.exe` to its place -> delete the temporary folder (but see
+d).
+
+**b. Compile flags.**
+```
+zig cc -std=c11 -O2 -mcpu=baseline -ffp-contract=off -fno-fast-math
+       -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror=implicit-function-declaration
+       -Wno-unused-label -Wno-unused-variable -Wno-unused-but-set-variable
+       program.c -o program.exe
+```
+- `-O2`: optimised.
+- `-mcpu=baseline`: the `.exe` runs on any 64-bit PC, not only this one (zig's default is "this
+  CPU"). It is a little slower; your choice (question 5c).
+- `-ffp-contract=off -fno-fast-math`: the C compiler may not fuse `a * b + c` into one
+  instruction or reorder float maths. Both would change the last bit of results, so the output
+  would differ from Python.
+- warnings: the generated C must compile with **no warnings at all** (a test checks the
+  compiler printed nothing). Unused labels and variables are switched off, because the code
+  generator makes many harmless ones.
+- **No undefined behaviour**: signed overflow is never left to C (the builtins above), division
+  is always checked first, float -> int is range-checked before the cast. In the tests, the
+  helper tests also build with `-fsanitize=undefined -fsanitize-trap=undefined`, which makes any
+  undefined behaviour crash at once instead of passing quietly.
+
+**c. Every command is an argument list**: `subprocess.run([zig, "cc", ..., c_path, "-o", exe_path])`,
+never one string through a shell, because your folder `RAMEN(my own programming lang)` has
+spaces and brackets.
+
+**d. Errors**, each with a clear message and exit code 1:
+- zig is not found: say how to install it (winget, or the zip).
+- the program is not in the numeric core: "the C backend does not support strings yet (line 7,
+  in greet)", naming the first thing found (question 7a and 7b).
+- `main` is missing or cannot be lowered: the same message `ramen run --ir` gives.
+- `zig cc` fails on our C: that is **a bug in the backend**, not in your program. Say so, show
+  the C compiler's message, and **keep the `.c` file** (its path is printed).
+
+**e. Build time.** zig compiles its own copy of the C library the **first time** (that can take
+tens of seconds) and caches it. After that a build takes well under a second. The report gives
+both numbers ("cold" and "warm").
+
+**f. How zig is found.** On this PC, winget installed zig but `zig` was **not** on the PATH of
+your terminal or of mine (I found it by its full path,
+`%LOCALAPPDATA%\Microsoft\WinGet\Packages\zig.zig_...\zig.exe`). A new terminal or a restart
+may fix it, but to be safe I propose this order:
+1. the environment variable `RAMEN_ZIG` (a full path to `zig.exe`), if it is set;
+2. `zig` on the PATH;
+3. the winget package folder above (only `zig.exe` files under `zig.zig_*`).
+
+If none is found: the "zig missing" message. (Question 5f.)
+
+---
+
+## 6. Tests
+
+All new tests that need zig **skip** with the message "zig is not installed (winget install -e
+--id zig.zig)" when it is missing. I will also check myself that **0 are skipped** on this PC
+(a skipped test looks green).
+
+1. **Runtime helper tests** (`tests/test_c_runtime.py`): `runtime/test_rt.c` is built once by
+   zig and fed many values; Python computes the expected answers. Overflow edges of every
+   checked op, floor division and remainder on all sign combinations and `MIN`/`-1`/`0`,
+   `range.len` edges, `f2i`/`round` edges, `truediv.i`, `floordiv.f`/`mod.f`, float printing
+   (section 3).
+2. **Differential tests** (`tests/test_c_backend.py`): for **every program in `tests/native/`**
+   that is in the numeric core (18 today; the test finds them itself, so new ones join
+   automatically), run `python ramen.py run --ir <path>` and the built `.exe`, both from the
+   project folder with the same path, and demand **the same stdout, stderr and exit code, byte
+   for byte**. Every program that is *not* in the core must give the "does not support" message
+   (no crash, no C compile).
+3. **New `tests/native` programs** (also run by the old three-engine tests): one using `ge.f`,
+   `le.f`, `neg.i` and `ge.s` (`ge.s` is a string compare, so this one is *outside* the C core and
+   will check the refusal; I propose a second, numeric one with the first three), INT_MIN
+   cases, nan/inf/-0.0 printing, and the 100-deep recursion trap (exists: `deep_recursion.rmn`).
+4. **One merged-streams test**: stdout and stderr into the same pipe, to prove the output comes
+   before the error.
+5. **Random programs**: the numeric generators of `tests/test_ir_fuzz.py` (450 expression
+   programs, 120 loop programs: 570 in total, fixed seeds), compared with the IR interpreter.
+   Building 570 `.exe` files one by one would take minutes, so I propose (question 6) to put a
+   **batch of programs into one C file** (each with its own prefix, `p17_main`...), compile it
+   once, and run the `.exe` with the program number as an argument. Each run is a fresh process,
+   so the call counter and the trail start clean.
+
+---
+
+## 7. Two small choices I found
+
+**a. Functions that `main` does not call.** If a file has a string function that `main` never
+calls, should `ramen build` (recommended) **only compile `main` and what it calls** (like
+`ramen run --ir`, which only runs `main`), or refuse the whole file?
+
+**b. Lines for "not supported" messages.** In the IR only instructions that can trap carry a
+line. A `str` slot or a `tostr` has none. Options:
+- (recommended) say the function and the first line known nearby (the nearest instruction
+  above it with a line, else the function's own `fn` line): "does not support strings yet (in
+  greet, near line 7)". **No change to the IR.**
+- or make lowering put a line on every instruction. That is more exact, but it changes the
+  `ramen ir` text of every program (many more `@ line` notes) and some IR tests.
+
+---
+
+## 8. What is NOT in part 4a
+
+Strings and lists (Stage 5), memory management (Stage 6), Option/Result/`match` (Stage 7),
+program arguments, top-level statements other than the `main()` call (like `ramen run --ir`,
+only `main` runs), Linux/macOS builds, and other targets.
+
+---
+
+## 9. Questions for you
+
+Please answer each one (for example "1 yes, 2 yes, 3 yes, ...").
+
+1. **Layout**: one `.c` file per program + `runtime/ramen_rt.h` with `static inline` helpers.
+   *Recommend yes.*
+2. **Errors**: level C, **everything the same as `ramen run --ir`** (traceback, message, `-->` line,
+   the source line with `^`, `Fix:`, exit code 1), byte for byte on stderr, with stdout flushed
+   first. And the file name: **(a)** full path saved in the `.exe`, shown relative to the
+   current folder like `ramen.py`, or (b) the path as given to `ramen build`.
+   *Recommend level C with (a).*
+3. **Float printing**: the `snprintf`/`strtod` shortest loop (with the neighbour check) + Python's
+   layout rules, tested on the fixed list + 1,000,000 random doubles. If any value disagrees, I
+   stop and propose putting Ryu into the runtime instead. *Recommend yes.*
+4. **Integers**: as in section 4, including the exact `truediv.i` (fast path + `__int128` slow
+   path) and `floordiv.f`/`mod.f` ported from CPython. *Recommend yes.*
+5. **Build command**:
+   a. `ramen build file.rmn [-o out.exe] [--emit-c] [--run]`, default name `file.exe` in the
+      current folder, and `--emit-c` puts `file.c` next to the `.exe`. *Recommend yes.*
+   b. The flags of section 5b, warnings = errors in the tests. *Recommend yes.*
+   c. `-mcpu=baseline` (runs on any 64-bit PC, a little slower) or zig's default (this CPU
+      only, a little faster)? *Recommend baseline.*
+   f. Finding zig: `RAMEN_ZIG`, then PATH, then the winget folder. *Recommend yes.*
+6. **Tests**: as in section 6, including running the random programs in **batches in one `.exe`**.
+   *Recommend yes.*
+7. a. Compile only `main` and what it calls. *Recommend yes.*
+   b. "Near line N" for not-supported messages, no IR change. *Recommend yes.*
+
+After your answers I build, one at a time, with a commit and a full test run after each:
+the runtime header and its tests -> `cbackend.py` -> `ramen build` -> the differential tests ->
+the random tests -> the speed report -> the docs.

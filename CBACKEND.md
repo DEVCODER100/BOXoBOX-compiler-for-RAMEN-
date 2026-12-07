@@ -356,6 +356,27 @@ ramen build file.rmn --bench-no-frozen      -> writes to frozen lists are not ch
   checks are off, results may differ from ramen run"). The differential tests build only with
   the defaults; one extra test per flag checks that the flag really removes the check.
 
+**h. Windows blocks our .exe files here: Linux through WSL for the tests (the author's
+decision, 2026-12-07).** Windows **Smart App Control** is on on this PC, and it refuses to start
+any program that is not signed (`WinError 4551`; RESEARCH_LOG.md). So:
+
+- `ramen build` still makes a **Windows `.exe` by default**. A new flag `--target linux` makes a
+  **Linux program** (`x86_64-linux-musl`, one static file with no `.exe`), built by the same
+  Windows zig. `--run` with `--target linux` starts it through WSL.
+- The runtime works on both: the only differences are behind `#ifdef _WIN32` (the current
+  folder, and `isatty`).
+- For a Linux build, the full path saved in the program is the WSL form of the file's path
+  (`D:\RAMEN(...)\x.rmn` becomes `/mnt/d/RAMEN(...)/x.rmn`), so the error shows the same file
+  name that `python3 ramen.py` shows inside WSL.
+- **The tests run both sides inside WSL**: `wsl --cd <project> --exec python3 ramen.py run --ir
+  <file>` and `wsl --cd <project> --exec ./<program>`, from the same folder, and demand **the
+  same bytes** on stdout and stderr, and the same exit code. (`--exec` runs the program directly,
+  with no shell, so the spaces and brackets in the folder name are safe.)
+- The Windows build is still checked in every test: it must **compile with no warnings**. Where
+  Windows allows it to run (not on this PC), the tests run it too and compare it with
+  `ramen run --ir` on Windows; here they skip that part and say why.
+- Tests that need WSL skip with a clear message when WSL, Ubuntu or `python3` is missing.
+
 ---
 
 ## 6. Tests

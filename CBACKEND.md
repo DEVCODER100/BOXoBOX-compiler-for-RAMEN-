@@ -1,6 +1,6 @@
 # RAMEN C backend: design (Step 4, part 4a)
 
-Status: **ACCEPTED** (2026-12-07). The author accepted every recommendation in section 9,
+Status: **ACCEPTED** (2026-12-07), **implemented in part 4a** (section 10 lists what changed while building). The author accepted every recommendation in section 9,
 including 5g, with one correction now in section 1: the call site (for the trail and for
 `too_deep`) is recorded by the **caller**, not the callee.
 
@@ -473,3 +473,34 @@ Please answer each one (for example "1 yes, 2 yes, 3 yes, ...").
 After your answers I build, one at a time, with a commit and a full test run after each:
 the runtime header and its tests -> `cbackend.py` -> `ramen build` -> the differential tests ->
 the random tests -> the speed report -> the docs.
+
+---
+
+## 10. Notes from the implementation (4a)
+
+Everything above was built as written, except these points (each is in RESEARCH_LOG.md):
+
+- **Float printing (section 3)** finds the shortest digits by halving the range 1..17 instead of
+  trying 1, 2, ..., 17 in turn. The answer is the same (a p-digit text that reads back stays
+  one with a 0 added, so "some p digits work" only goes from false to true), and it is about 4x
+  faster for big exponents, where musl's `snprintf` and `strtod` are slow (H5). The neighbour
+  check was kept. Ryu was not needed: 1,105,000+ values print exactly like Python's `repr`.
+- **One more warning is off (section 5b):** `-Wno-tautological-compare`. A RAMEN program may
+  compare a value with itself (`b != b`; for floats that is the nan test), and clang warns
+  about the C, which is correct (H6). The generated C is still warning-free under all the other
+  flags, for Windows and for Linux.
+- **`0 / b` with `|b| > 2^53`** took the exact path and shifted by a negative amount (undefined
+  behaviour, caught by `-fsanitize=undefined` in the tests); it now returns `0.0` or `-0.0`
+  first (H3).
+- **The random tests (section 6, item 5)** run the IR interpreter inside WSL through
+  `tests/wsl_driver.py`: `ramen.main(["run", "--ir", path])` in a forked child whose stdout and
+  stderr are files, so the bytes and the exit code are the command line's without starting
+  Python 563 times. `test_the_driver_gives_the_bytes_of_the_command_line` checks the driver
+  against real `python3 ramen.py run --ir` processes on 5 `tests/native` programs (three of
+  them stop with an error).
+- **The `rt_site` table** holds, for each site: line, column, the call-trail text, the `-->`
+  text with the source line and `^`, and (for a call site) the `too_deep` message and its fix.
+  Only the file name and the numbers in `cannot turn X into an int` / `cannot round X` are made
+  at run time.
+- **Not done in 4a:** running the Windows builds (blocked here by Smart App Control, so that test
+  skips), and the huge-range crash of the Python engines (H1, waiting for the author).

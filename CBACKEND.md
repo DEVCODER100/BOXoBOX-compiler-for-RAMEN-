@@ -502,5 +502,29 @@ Everything above was built as written, except these points (each is in RESEARCH_
   text with the source line and `^`, and (for a call site) the `too_deep` message and its fix.
   Only the file name and the numbers in `cannot turn X into an int` / `cannot round X` are made
   at run time.
-- **Not done in 4a:** running the Windows builds (blocked here by Smart App Control, so that test
+- **Not done in 4a (done in 4b, section 11):** running the Windows builds (blocked here by Smart App Control, so that test
   skips), and the huge-range crash of the Python engines (H1, waiting for the author).
+
+## 11. Notes from the hardening part (4b)
+
+No new language features in native code. What changed:
+
+- **H1 fixed.** The tree walker, the VM and the IR interpreter count a range with
+  `interpreter.range_length` (plain int maths) instead of `len(range(...))`, so a range of more than
+  2^63 numbers gives `range is too big (limit 1000000)` everywhere, like the C runtime.
+- **Exact lines.** Every IR instruction carries the line of its statement (no column when it has no
+  position of its own), so "near line N" in a refusal is now the real line. Four refusal messages
+  changed (all were one line too early). The generated C has more `/* line N */` comments.
+- **Unused parameters (H11).** Each C function writes `(void)param;` for its parameters, so a
+  parameter nobody reads no longer makes the C compiler warn. No flag changed.
+- **Linux hosts.** `ctools.run_in_wsl`, `wsl_path`, `wsl_command` and `wsl_problem` run Linux
+  programs directly when the host is not Windows, so the same tests run on a Linux machine (CI);
+  `windows_can_run` is false there. `ramen build --run` for a Windows target refuses on Linux with a
+  clear message.
+- **Packaging.** `pyproject.toml` lists every module and installs `runtime/ramen_rt.h` (the folder
+  `runtime` is a package only for that), so an installed `ramen` can check, run and build.
+- **Bigger random tests.** `tests/fuzzgen_big.py` makes programs with several functions that call
+  each other, recursion guarded by a depth parameter, `while` with `break` and `continue`, nested
+  `if`, and `-> None` functions; 2,000 fixed seeds run in the test suite (`tests/test_c_fuzz_big.py`),
+  and `python fuzz_long.py --seeds N` runs as many as you want.
+- **Continuous testing.** `.github/workflows/tests.yml`: Linux and Windows, Python 3.12, zig 0.17.1.

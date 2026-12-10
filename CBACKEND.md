@@ -425,7 +425,7 @@ calls, should `ramen build` (recommended) **only compile `main` and what it call
 line. A `str` slot or a `tostr` has none. Options:
 - (recommended) say the function and the first line known nearby (the nearest instruction
   above it with a line, else the function's own `fn` line): "does not support strings yet (in
-  greet, near line 7)". **No change to the IR.**
+  greet, line 7)". **No change to the IR.**
 - or make lowering put a line on every instruction. That is more exact, but it changes the
   `ramen ir` text of every program (many more `@ line` notes) and some IR tests.
 
@@ -513,7 +513,8 @@ No new language features in native code. What changed:
   `interpreter.range_length` (plain int maths) instead of `len(range(...))`, so a range of more than
   2^63 numbers gives `range is too big (limit 1000000)` everywhere, like the C runtime.
 - **Exact lines.** Every IR instruction carries the line of its statement (no column when it has no
-  position of its own), so "near line N" in a refusal is now the real line. Four refusal messages
+  position of its own), so the line in a refusal is now the real line, and the message says "line N"
+  (4a said "near line N"). Four refusal messages
   changed (all were one line too early). The generated C has more `/* line N */` comments.
 - **Unused parameters (H11).** Each C function writes `(void)param;` for its parameters, so a
   parameter nobody reads no longer makes the C compiler warn. No flag changed.

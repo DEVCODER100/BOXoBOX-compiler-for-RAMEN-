@@ -49,10 +49,10 @@ Baseline at the start of 4a (master, v0.4.0): **634 tests passed, 2,158 subtests
 /* made by ramen build from fib.rmn -- do not edit */
 #include "ramen_rt.h"
 
-static int64_t r_fib(int64_t n);             /* every function declared first (mutual recursion) */
+int64_t r_fib(int64_t n);                    /* every function declared first (mutual recursion) */
 
 /* fn fib(n: int) -> int   (fib.rmn, line 2) */
-static int64_t r_fib(int64_t n) {
+int64_t r_fib(int64_t n) {
     bool t0; int64_t t1, t2, t3, t4, t5;     /* one C variable per IR slot */
 entry:
     t0 = n < 2;
@@ -528,4 +528,8 @@ No new language features in native code. What changed:
   each other, recursion guarded by a depth parameter, `while` with `break` and `continue`, nested
   `if`, and `-> None` functions; 2,000 fixed seeds run in the test suite (`tests/test_c_fuzz_big.py`),
   and `python fuzz_long.py --seeds N` runs as many as you want.
+- **Functions are not `static` (H13).** LLVM 22 (inside zig 0.17) could guess too small a range
+  for the argument of a recursive `static` function, and a compiled program printed `:` for 10
+  (llvm#219503, fixed in LLVM 23.1.7). The generated RAMEN functions have external linkage until our
+  zig has the fix. Details: RESEARCH_LOG H13.
 - **Continuous testing.** `.github/workflows/tests.yml`: Linux and Windows, Python 3.12, zig 0.17.1.

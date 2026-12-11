@@ -534,3 +534,15 @@ No new language features in native code. What changed:
   RAMEN functions have external linkage) and its test `tests/test_c_h13.py` stay until zig ships an
   LLVM with the fix; then remove the workaround but keep the test. Details: RESEARCH_LOG H13.
 - **Continuous testing.** `.github/workflows/tests.yml`: Linux and Windows, Python 3.12, zig 0.17.1 (installed from PyPI, `ziglang==0.17.1`; RESEARCH_LOG D45).
+
+## 12. Moving development to Linux (2026-12-11)
+
+This replaces what section 5 says about the default target.
+
+- Without `--target`, `ramen build` makes a program for the system it runs on (`ctools.HOST_TARGET`).
+  Before, the default was always "windows", which on Linux meant "whatever zig does here": a Linux
+  program named `file.exe`, which `--run` then refused to start.
+- Outside Windows, `--target windows` passes `-target x86_64-windows-gnu` to zig, so it makes a
+  real Windows program.
+- The functions called `run_in_wsl`, `wsl_path` and so on run programs directly on Linux. They
+  keep their names.

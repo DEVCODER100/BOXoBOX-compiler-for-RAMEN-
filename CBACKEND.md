@@ -433,7 +433,7 @@ line. A `str` slot or a `tostr` has none. Options:
 
 ## 8. What is NOT in part 4a
 
-Strings and lists (Stage 5), memory management (Stage 6), Option/Result/`match` (Stage 7),
+Everything of Stages 5 to 7 (strings and lists, memory management, Option/Result/`match`) came later, see sections 13 to 15. Still not there:
 program arguments, top-level statements other than the `main()` call (like `ramen run --ir`,
 only `main` runs), Linux/macOS builds, and other targets.
 
@@ -587,3 +587,27 @@ field `refs`, the number of variables and lists that hold it, and is freed when 
 - **Testing:** `-DRAMEN_CHECK_MEMORY` (all differential and random tests) exits with code 70 if
   a program ends while it holds memory, and overwrites what it frees. `tests/test_c_asan.py`
   builds the same programs with gcc's AddressSanitizer and LeakSanitizer.
+
+## 15. Option and Result (Stage 7)
+
+The design is in `STAGE7_DESIGN.md`. The IR already had `some`, `none`, `ok`, `err`, `is_some`,
+`is_ok`, `unwrap` and `unwrap_err` (since 3c), so Stage 7 changed only `cbackend.py` and the
+runtime.
+
+- **A value is a small struct passed by value:** `opt_T { bool some; T value; }` and
+  `res_T_E { bool ok; T value; E error; }`, one for each type the program uses, made by
+  `RT_OPTION` and `RT_RESULT` in `ramen_rt.h`. Names are built from the parts: `opt_i64`,
+  `list_opt_str`, `res_i64_str`, `opt_list_i64`. No allocation: `Some(3)` costs nothing.
+- **Memory:** a struct has no count of its own. A slot that holds one owns one count on the
+  counted thing inside its active side, so `counted(kind)` is true for an Option or Result with
+  a string or list inside, and false for `Option[int]`. `store`, `leave` and the parameter rule
+  are the Stage 6 ones. `some x` retains `x` (the new struct needs its own count); `unwrap`
+  gives the struct's own inside, so the receiving slot retains it.
+- **Slots of these types start as `{0}`** (a `None`, or an `Err` with nothing in it).
+- **`eq` / `show` / `freeze`:** `O_eq` compares tags, then insides; `O_show` writes `None`,
+  `Some(...)`, `Ok(...)`, `Err(...)` with the inside shown as it is inside a list (a string has
+  quotes); `O_freeze` freezes the inside (a deep copy where there is a list).
+- **Tests:** `tests/test_c_coverage.py` (every compilable function translates and compiles with
+  no warning), corner programs in `tests/test_c_memory.py` (also under AddressSanitizer),
+  random programs from `tests/fuzzgen_options.py` (300 in the normal test run,
+  `fuzz_long.py --kind options` for more).

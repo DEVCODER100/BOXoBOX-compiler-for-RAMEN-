@@ -563,4 +563,27 @@ section 8 for strings and lists.
   and stored with their site. Errors with numbers in them ("index 5 is out of range (length is
   2)") are put together at run time from the pieces of the interpreter's own message.
 - `RAMEN_MEMORY_REPORT=1` in the environment makes a compiled program say, as it ends, how many
-  blocks it made and freed and how many bytes are in use. Stage 6 will check that this ends at 0.
+  blocks it made and freed, how many bytes are in use, and the most it had at one time.
+
+## 14. Freeing memory (Stage 6)
+
+The design is in `STAGE6_DESIGN.md`. Strings and lists are **reference counted**: each has a
+field `refs`, the number of variables and lists that hold it, and is freed when that reaches 0.
+
+- **One rule in the generated C:** every slot holds one count on what is in it. A write is
+  `v_x = rt_str_move(v_x, value)`, which releases the old value; a value that somebody else
+  holds (`copy`, `list.get`) is retained first: `rt_str_move(v_x, rt_str_retain(v_y))`. Before a
+  `return`, every slot is released except the one given back. A parameter is counted only if the
+  function writes to it. All of this is `FunctionWriter.store` and `FunctionWriter.leave`.
+- **In the runtime:** `RT_LIST` now also makes `L_retain`, `L_release` and `L_move`; `push` and
+  `set` retain what they store, `pop` hands its count to the caller, `copy` retains every item.
+  A literal has `refs == 0` and is never counted or freed (its position table is freed just
+  before the program ends).
+- **`s += x`** becomes `rt_str_append`, which makes the string longer in place when the slot is
+  its only holder.
+- **A runtime error** frees nothing: the process ends.
+- **Cycles** cannot happen, because of the types (`tests/test_no_cycles.py`). If classes or
+  dicts are ever compiled, this has to be looked at again.
+- **Testing:** `-DRAMEN_CHECK_MEMORY` (all differential and random tests) exits with code 70 if
+  a program ends while it holds memory, and overwrites what it frees. `tests/test_c_asan.py`
+  builds the same programs with gcc's AddressSanitizer and LeakSanitizer.

@@ -530,6 +530,7 @@ No new language features in native code. What changed:
   and `python fuzz_long.py --seeds N` runs as many as you want.
 - **Functions are not `static` (H13).** LLVM 22 (inside zig 0.17) could guess too small a range
   for the argument of a recursive `static` function, and a compiled program printed `:` for 10
-  (llvm#219503, fixed in LLVM 23.1.7). The generated RAMEN functions have external linkage until our
-  zig has the fix. Details: RESEARCH_LOG H13.
-- **Continuous testing.** `.github/workflows/tests.yml`: Linux and Windows, Python 3.12, zig 0.17.1.
+  This is a known LLVM bug (llvm#219503), fixed in LLVM 23.1.7. The workaround (the generated
+  RAMEN functions have external linkage) and its test `tests/test_c_h13.py` stay until zig ships an
+  LLVM with the fix; then remove the workaround but keep the test. Details: RESEARCH_LOG H13.
+- **Continuous testing.** `.github/workflows/tests.yml`: Linux and Windows, Python 3.12, zig 0.17.1 (installed from PyPI, `ziglang==0.17.1`; RESEARCH_LOG D45).

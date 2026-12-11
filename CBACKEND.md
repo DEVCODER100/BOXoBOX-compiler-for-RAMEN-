@@ -546,3 +546,21 @@ This replaces what section 5 says about the default target.
   real Windows program.
 - The functions called `run_in_wsl`, `wsl_path` and so on run programs directly on Linux. They
   keep their names.
+
+## 13. Strings and lists (Stage 5)
+
+The design is in `STAGE5_DESIGN.md`; this says where it ended up in the code, and replaces
+section 8 for strings and lists.
+
+- `runtime/ramen_rt.h` has everything: strings (`rt_str`), the text of a value (`rt_str_show`
+  quotes like Python's `repr`), the memory counter and limit, and lists. A list type is one
+  line of generated C, `RT_LIST(list_i64, int64_t, rt_i64_eq, rt_i64_show, rt_i64_freeze)`,
+  which makes its struct and its functions. A list of lists uses the inner list's functions.
+- `cbackend.py` writes: those `RT_LIST` lines (inner types first), one fixed `rt_str` for each
+  string literal, the table of unprintable characters (only if a string can appear inside a
+  list), and one C statement or a few for each IR instruction.
+- Errors with a name in them ("cannot change 'xs'") have their whole text made at build time
+  and stored with their site. Errors with numbers in them ("index 5 is out of range (length is
+  2)") are put together at run time from the pieces of the interpreter's own message.
+- `RAMEN_MEMORY_REPORT=1` in the environment makes a compiled program say, as it ends, how many
+  blocks it made and freed and how many bytes are in use. Stage 6 will check that this ends at 0.

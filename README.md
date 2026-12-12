@@ -2,7 +2,7 @@
 
 **BOXoBOX is the compiler of the [RAMEN](https://github.com/DEVCODER100/ramen-lang) programming
 language.** It turns a RAMEN program into C and builds a native program with
-[zig](https://ziglang.org) (`zig cc`). This is version **0.1.0**, and it **compiles RAMEN v0.8.0**.
+[zig](https://ziglang.org) (`zig cc`). This is version **0.1.0**, and it **compiles RAMEN v0.9.0**.
 
 ```bash
 boxobox build hello.rmn -o hello        # make a program (Linux, or --target windows)
@@ -49,11 +49,11 @@ pip install -e . --no-deps            # BOXoBOX itself
 export PATH="$HOME/.local/bin:$PATH"  # where zig is (see below)
 ```
 
-`pyproject.toml` names the dependency `ramen-lang @ git+https://github.com/DEVCODER100/ramen-lang.git@v0.8.0`
+`pyproject.toml` names the dependency `ramen-lang @ git+https://github.com/DEVCODER100/ramen-lang.git@v0.9.0`
 (the tag BOXoBOX 0.1.0 compiles); `pip install -e ../ramen-lang` is what you use while both repos
 are being worked on.
 
-RAMEN after v0.8.0 has no compiler of its own: its `ramen build` calls the installed BOXoBOX, so
+RAMEN from v0.9.0 on has no compiler of its own: its `ramen build` calls the installed BOXoBOX, so
 the two are installed together as above.
 
 You also need **zig 0.17.1** and, for the memory-checking tests, `gcc`. Unpack zig from

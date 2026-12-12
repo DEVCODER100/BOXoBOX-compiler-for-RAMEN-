@@ -87,10 +87,18 @@ python benchmark_c.py                             # the speed table of all engin
 
 ## CI
 
-`.github/workflows/tests.yml` runs the tests on Linux and Windows, **only when started by hand**:
+`.github/workflows/tests.yml` runs the tests on Linux and Windows, **only when started by hand**, in
+two parts per system, with a short run (300 programs) of the big random test:
 
 ```bash
 gh workflow run tests.yml --ref master -f ramen_lang_ref=master
+```
+
+**Before tagging a release**, also run the long tests, all 2,000 of the big test and 2,000 random
+programs of each kind (about an hour and a half of GitHub minutes), and wait for green:
+
+```bash
+gh workflow run long.yml --ref master -f ramen_lang_ref=master
 ```
 
 `ramen_lang_ref` is the ramen-lang branch or tag to test against. ramen-lang is private, so the

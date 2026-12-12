@@ -31,6 +31,16 @@ class Command(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("boxobox build file.rmn", err)
 
+    def test_help_after_build_is_the_usage(self):
+        out, err, code = boxobox_command("build", "--help")
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("boxobox build file.rmn", out)
+
+    def test_an_unknown_option_is_named(self):
+        out, err, code = boxobox_command("build", FIB, "--emitc")
+        self.assertEqual(code, 1)
+        self.assertIn("unknown option '--emitc'", err)
+
     def test_a_bad_flag_value_is_a_usage_error(self):
         out, err, code = boxobox_command("build", FIB, "--memory-limit", "0")
         self.assertEqual(code, 1)

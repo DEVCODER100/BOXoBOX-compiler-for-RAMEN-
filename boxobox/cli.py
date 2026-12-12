@@ -18,6 +18,9 @@ def main(argv=None):
     if arguments in (["--version"], ["-V"]):
         print(f"BOXoBOX (compiles RAMEN {VERSION})")
         return
+    if arguments[:1] == ["build"] and ("--help" in arguments or "-h" in arguments):
+        print(USAGE)
+        return
     if not arguments or arguments in (["--help"], ["-h"], ["help"]) or arguments[0] != "build":
         print(USAGE, file=sys.stdout if arguments and arguments[0] in ("--help", "-h", "help")
               else sys.stderr)

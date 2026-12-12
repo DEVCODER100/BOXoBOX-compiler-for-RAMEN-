@@ -51,6 +51,9 @@ def parse_build(arguments):
             else:
                 return build_problem("UsageError", f"unknown target {value!r}",
                                      "Use --target windows or --target linux.")
+        elif word.startswith("-") and len(word) > 1:
+            return build_problem("UsageError", f"unknown option {word!r}",
+                                 "The options are -o, --target, --memory-limit, --emit-c and --run.")
         elif path is None:
             path = word
         else:

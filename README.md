@@ -18,7 +18,8 @@ messages, the same exit code. That is what the tests check, byte for byte.
 `int`, `float`, `bool`, `str`, `list[T]`, `Option[T]`, `Result[T, E]` (also inside each other),
 functions and recursion, `if`/`while`/`for`, `match` on `Some`/`None`/`Ok`/`Err` and on literals,
 `print`, and the usual built-ins. Strings and lists are reference counted: a program that ends
-holds no memory. Not compiled yet: classes, dicts, f-strings, file-level variables. The design is
+holds no memory. A compiled program may hold 1024 MB at one time (`--memory-limit MB` sets another
+number) and stops with a RAMEN error past that. Not compiled yet: classes, dicts, f-strings, file-level variables. The design is
 in [`CBACKEND.md`](CBACKEND.md); reports of each stage are in [`docs/reports/`](docs/reports/).
 
 ## It depends on ramen-lang, and does not copy it

@@ -37,6 +37,21 @@ class Command(unittest.TestCase):
         self.assertIn("UsageError", err)
         self.assertIn("Give it in MB", err)
 
+    def test_the_source_file_is_never_overwritten(self):
+        text = 'fn main() -> None:\n    print("hi")\n'
+        with tempfile.TemporaryDirectory() as folder:
+            # -o the source itself; and -o p, whose C file (--emit-c) would be p.c, the source
+            for name, output in (("p.rmn", "p.rmn"), ("p.c", "p")):
+                source = os.path.join(folder, name)
+                with open(source, "w", encoding="utf-8", newline="\n") as file:
+                    file.write(text)
+                out, err, code = boxobox_command("build", source, "-o",
+                                                 os.path.join(folder, output))
+                self.assertEqual((code, out), (1, ""), err)
+                self.assertIn("overwrite your source file", err)
+                with open(source, encoding="utf-8") as file:
+                    self.assertEqual(file.read(), text)
+
     @unittest.skipIf(ctools.find_zig() is None, "zig is not installed")
     def test_build_makes_a_program_and_the_c_file(self):
         with tempfile.TemporaryDirectory() as folder:

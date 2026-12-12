@@ -64,6 +64,10 @@ def parse_build(arguments):
     return path, output, target, memory_limit
 
 
+def same_file(written, source):
+    return os.path.exists(written) and os.path.exists(source) and os.path.samefile(written, source)
+
+
 def build_file(path, output, target, flags, memory_limit=None):
     """`ramen build`: the .rmn file -> C -> zig cc -> a program at `output`. Returns None or a
     problem. With --emit-c (or when zig refuses our C) the C file is kept next to it."""
@@ -71,6 +75,10 @@ def build_file(path, output, target, flags, memory_limit=None):
     import tempfile
 
     from boxobox import cbackend, ctools
+    c_kept = os.path.splitext(output)[0] + ".c" if output.endswith(".exe") else output + ".c"
+    if same_file(output, path) or same_file(c_kept, path):
+        return build_problem("UsageError", f"this would overwrite your source file {path!r}",
+                             "Give the program another name: -o name")
     try:
         c_text = cbackend.c_from_file(path, target)
     except cbackend.NotBuildable as refusal:
@@ -79,7 +87,6 @@ def build_file(path, output, target, flags, memory_limit=None):
         return build_problem("BuildError", str(refusal),
                              "Use only int, float, bool, str, list, Option and Result in `main` "
                              "and the functions it calls.")
-    c_kept = os.path.splitext(output)[0] + ".c" if output.endswith(".exe") else output + ".c"
     defines = [f"-DRAMEN_MEMORY_LIMIT_MB={memory_limit}"] if memory_limit else []
     for flag, (macro, words) in BENCH.items():
         if flag in flags:

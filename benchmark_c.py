@@ -1,13 +1,13 @@
-"""Speed of the C backend against the three Python engines (STEP4A_REPORT.md, speed table).
+"""Speed of the C backend against the three Python engines.
 
     python benchmark_c.py          (needs zig; on Windows also WSL with python3)
-    python benchmark_c.py --against ../ramen-0.7.0      (Linux only; docs/reports/STAGE6_REPORT.md)
+    python benchmark_c.py --against ../ramen-0.7.0      (Linux only)
 
 With --against, only compiled programs: this checkout against another one (an older version),
 the best of 30 runs each, turn about, with the most memory each process used.
 
 Numbers: fib(30), a 10-million-round while loop, and counting the primes below 200,000.
-Lists and strings (STAGE5_REPORT.md): a sieve over a list of a million bools, an insertion sort of
+Lists and strings: a sieve over a list of a million bools, an insertion sort of
 2,000 ints, reading a string with accented letters one character at a time, and 20,000 `+=` on
 one string.
 The tree walker, the VM and the IR interpreter run on this system (`python ramen.py run ...`,

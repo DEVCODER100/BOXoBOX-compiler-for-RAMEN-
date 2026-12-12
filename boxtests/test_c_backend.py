@@ -132,7 +132,7 @@ OVERFLOW = "fn main() -> None:\n    let mut x = 9223372036854775807\n    x += 1\
 
 
 class ZigRetryTests(unittest.TestCase):
-    """RESEARCH_LOG H12: zig's passing "cannot open my own file" error is tried again."""
+    """bug H12: zig's passing "cannot open my own file" error is tried again."""
 
     PASSING = ("error: sub-compilation of libzigc failed\n"
                "    note: checking cache failed: file_open Unexpected C:\\zig\\lib\\isinf.zig\n")

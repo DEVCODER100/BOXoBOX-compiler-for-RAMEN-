@@ -1037,7 +1037,7 @@ static inline void rt_bool_release(bool v) { (void)v; }
 /* RT_LIST(L, T, EQ, SHOW, FREEZE, RETAIN, RELEASE) makes the type L, a list of T, and its
  * functions. The last five are those of T; for a list of lists they are the inner list's L##_eq
  * and so on, so the inner type is made first. The functions are not `static`, on purpose
- * (RESEARCH_LOG H13). A frozen list holds only frozen lists, and never changes.
+ * (bug H13). A frozen list holds only frozen lists, and never changes.
  *
  * Counting: a list holds one count on each of its items. new, copy, freeze and pop give back a
  * value that is already counted for the caller; get does not (the caller retains it if it
@@ -1180,7 +1180,7 @@ static inline void rt_bool_release(bool v) { (void)v; }
  * counted thing inside its active side (a string, a list, or a struct that has one). So O_retain
  * and O_release only pass the call on, and for a type with nothing counted inside they do
  * nothing. O_some, O_none, R_ok and R_err take over the count of what they are given. Not
- * `static`, like RT_LIST (RESEARCH_LOG H13). */
+ * `static`, like RT_LIST (bug H13). */
 #define RT_OPTION(O, T, EQ, SHOW, FREEZE, RETAIN, RELEASE)                                    \
     typedef struct {                                                                          \
         bool some;                                                                            \

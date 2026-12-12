@@ -1,6 +1,6 @@
 # Compiler bug reproducers
 
-## h13_ipsccp.c (RESEARCH_LOG H13, LLVM issue 219503)
+## h13_ipsccp.c (bug H13, LLVM issue 219503)
 
 2,210 lines: the C that RAMEN's backend made for three random programs (the smallest set out of a
 batch of 100 that still fails), with the runtime header pasted in, unused labels removed, and file

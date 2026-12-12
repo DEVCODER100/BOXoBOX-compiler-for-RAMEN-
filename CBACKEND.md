@@ -10,7 +10,7 @@ including 5g, with one correction now in section 1: the call site (for the trail
 > `boxtests/` (older sections say `tests/test_c_*.py`: read `boxtests/` there, and
 > `tests/boxobox/` means `boxtests/` too). Programs it builds (`tests/native/` in ramen-lang) and the language
 > modules (`lower.py`, `irinterp.py`, `checker.py`, ...) come from **ramen-lang**, which BOXoBOX
-> depends on and never copies. Reports of Stages 4 to 7 are in `docs/reports/`.
+> depends on and never copies. Design documents for Stages 5 to 7 are in `docs/reports/`.
 
 ## 0. What this step does, in one picture
 
@@ -366,7 +366,7 @@ ramen build file.rmn --bench-no-frozen      -> writes to frozen lists are not ch
 
 **h. Windows blocks our .exe files here: Linux through WSL for the tests (the author's
 decision, 2026-12-07).** Windows **Smart App Control** is on on this PC, and it refuses to start
-any program that is not signed (`WinError 4551`; RESEARCH_LOG.md). So:
+any program that is not signed (`WinError 4551`). So:
 
 - `ramen build` still makes a **Windows `.exe` by default**. A new flag `--target linux` makes a
   **Linux program** (`x86_64-linux-musl`, one static file with no `.exe`), built by the same
@@ -486,7 +486,7 @@ the random tests -> the speed report -> the docs.
 
 ## 10. Notes from the implementation (4a)
 
-Everything above was built as written, except these points (each is in RESEARCH_LOG.md):
+Everything above was built as written, except these points:
 
 - **Float printing (section 3)** finds the shortest digits by halving the range 1..17 instead of
   trying 1, 2, ..., 17 in turn. The answer is the same (a p-digit text that reads back stays
@@ -540,8 +540,8 @@ No new language features in native code. What changed:
   for the argument of a recursive `static` function, and a compiled program printed `:` for 10
   This is a known LLVM bug (llvm#219503), fixed in LLVM 23.1.7. The workaround (the generated
   RAMEN functions have external linkage) and its test `boxtests/test_c_h13.py` stay until zig ships an
-  LLVM with the fix; then remove the workaround but keep the test. Details: RESEARCH_LOG H13.
-- **Continuous testing.** `.github/workflows/tests.yml`: Linux and Windows, Python 3.12, zig 0.17.1 (installed from PyPI, `ziglang==0.17.1`; RESEARCH_LOG D45).
+  LLVM with the fix; then remove the workaround but keep the test. This is bug H13.
+- **Continuous testing.** `.github/workflows/tests.yml`: Linux and Windows, Python 3.12, zig 0.17.1 (installed from PyPI, `ziglang==0.17.1`; decision D45).
 
 ## 12. Moving development to Linux (2026-12-11)
 

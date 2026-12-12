@@ -433,7 +433,7 @@ class FunctionWriter:
         function = self.function
         params = ", ".join(f"{c_type(kind)} {self.names[name]}"
                            for name, kind in function.params) or "void"
-        # Not `static`, on purpose (RESEARCH_LOG H13, LLVM issue 219503): for a recursive static
+        # Not `static`, on purpose (bug H13, LLVM issue 219503): for a recursive static
         # function, LLVM's ipsccp pass could guess too small a range for an argument (4 at most,
         # when the recursion passes 10) and the program printed `:` for 10. A function with external
         # linkage gets no guess. Remove this when our zig ships LLVM 23.1.7 or newer,

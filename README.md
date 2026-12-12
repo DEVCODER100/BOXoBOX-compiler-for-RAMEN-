@@ -23,7 +23,7 @@ number) and stops with a RAMEN error past that. Not compiled yet: classes, dicts
 variables, slices, list comprehensions, `in` / `not in`, `try`/`raise`/`assert`, the standard library modules,
 Python imports and functions from another file. `ramen check file.rmn --native` says which functions
 can be compiled, and why not. The design is
-in [`CBACKEND.md`](CBACKEND.md); reports of each stage are in [`docs/reports/`](docs/reports/).
+in [`CBACKEND.md`](CBACKEND.md); design documents are in [`docs/reports/`](docs/reports/).
 
 ## It depends on ramen-lang, and does not copy it
 
@@ -134,8 +134,7 @@ one and replace the secret.
 
 The history of the compiler files (from `cbackend.py` in the first C backend commit, v0.5.0) was
 extracted from ramen-lang with `git filter-repo`: `git log --follow boxobox/cbackend.py` goes back
-through the old paths at the project root. The ramen-lang tags are kept here as
-`ramen-lang-v0.5.0` to `ramen-lang-v0.8.0`. BOXoBOX's own releases are `v0.1.0` and later.
+through the old paths at the project root. BOXoBOX's own releases are `v0.1.0` and later.
 
 ## Layout
 
@@ -144,8 +143,7 @@ through the old paths at the project root. The ramen-lang tags are kept here as
 | `boxobox/` | the package: `cbackend.py` (IR to C), `ctools.py` (zig, WSL), `build.py` and `cli.py` (the commands), `runtime/ramen_rt.h` (the C runtime) |
 | `boxtests/` | the tests, the random-program generators, `wsl_driver.py` |
 | `CBACKEND.md` | the design |
-| `docs/reports/` | the stage reports and designs (C backend, strings and lists, memory, Option/Result) |
-| `LOG.md` | decisions and where to find the compiler bugs H1 to H20 |
+| `docs/reports/` | the design documents (strings and lists, memory, Option/Result) |
 | `fuzz_long.py`, `benchmark_c.py` | long random run, speed table |
 
 ## License

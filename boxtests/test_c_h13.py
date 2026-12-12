@@ -1,4 +1,4 @@
-"""RESEARCH_LOG H13: a compiled program printed `:` instead of `10`.
+"""bug H13: a compiled program printed `:` instead of `10`.
 
 The zig 0.17 C compiler (clang 22.1.8) gave the first parameter of a recursive generated function
 the range -3..4 (its `ipsccp` pass), although the recursion passes 10; the pass after it

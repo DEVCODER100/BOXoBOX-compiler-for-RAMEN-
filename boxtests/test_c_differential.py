@@ -135,7 +135,7 @@ class CDifferentialTests(unittest.TestCase):
                                            cwd=ROOT)
                 except OSError as error:
                     # Smart App Control decides file by file: it can let the first program run
-                    # and block a later one (RESEARCH_LOG H14).
+                    # and block a later one (bug H14).
                     if getattr(error, "winerror", None) != 4551:
                         raise
                     self.skipTest("Windows blocked this .exe (Smart App Control)")

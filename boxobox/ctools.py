@@ -72,7 +72,7 @@ TARGETS = {"windows": [] if os.name == "nt" else ["-target", "x86_64-windows-gnu
 
 
 # zig on Windows sometimes cannot open one of its own library files for a moment, and the build
-# fails although nothing is wrong with the program (RESEARCH_LOG H12). The same command works
+# fails although nothing is wrong with the program (bug H12). The same command works
 # when run again, so this one message, and no other, is tried again.
 ZIG_PASSING_ERROR = "checking cache failed: file_open Unexpected"
 ZIG_ATTEMPTS = 3

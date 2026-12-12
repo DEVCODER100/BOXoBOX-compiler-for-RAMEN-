@@ -14,6 +14,7 @@ from unittest import mock
 
 from boxobox import cbackend
 from boxobox import ctools
+from boxtests import CLI_HERE
 from tests.helpers import ROOT
 
 NATIVE = sorted(glob.glob(os.path.join(ROOT, "tests", "native", "*.rmn")))
@@ -119,10 +120,10 @@ class CompileTests(unittest.TestCase):
 
 
 def ramen(arguments, cwd=ROOT, env=None):
-    """The real command line: (stdout, stderr, exit code)."""
+    """The real command line, `boxobox build ...`: (stdout, stderr, exit code)."""
     import subprocess
     import sys
-    done = subprocess.run([sys.executable, os.path.join(ROOT, "ramen.py"), *arguments],
+    done = subprocess.run([sys.executable, CLI_HERE, *arguments],
                           capture_output=True, text=True, encoding="utf-8", cwd=cwd, env=env)
     return done.stdout, done.stderr, done.returncode
 

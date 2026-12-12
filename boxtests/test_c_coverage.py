@@ -19,7 +19,7 @@ from boxobox import cbackend
 from boxobox import ctools
 import lower
 from tests.helpers import ROOT
-from tests.boxobox.test_c_fuzz import batch_source
+from boxtests.test_c_fuzz import batch_source
 from tests.test_lowering_coverage import FOLDERS
 
 

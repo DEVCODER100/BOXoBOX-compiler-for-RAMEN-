@@ -15,9 +15,9 @@ import unittest
 
 from boxobox import cbackend
 from boxobox import ctools
-from tests.boxobox import bigfuzz, fuzzgen_big
+from boxtests import bigfuzz, fuzzgen_big
 from tests.helpers import ROOT
-from tests.boxobox.test_c_fuzz import batch_source
+from boxtests.test_c_fuzz import batch_source
 
 CASES = ((52, 108152), (61, 108161), (86, 108186))
 

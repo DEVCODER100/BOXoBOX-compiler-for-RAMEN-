@@ -16,12 +16,12 @@ from concurrent.futures import ThreadPoolExecutor
 
 from boxobox import cbackend
 from boxobox import ctools
-from tests.boxobox import asan, bigfuzz, fuzzgen_lists, fuzzgen_options
+from boxtests import asan, bigfuzz, fuzzgen_lists, fuzzgen_options
 from tests.helpers import ROOT
-from tests.boxobox.test_c_backend import core_programs
-from tests.boxobox.test_c_memory import PROGRAMS
-from tests.boxobox.test_c_runtime import SOURCE, append_script, list_script
-from tests.boxobox.test_c_strings_lists import FINE, TRAPS
+from boxtests.test_c_backend import core_programs
+from boxtests.test_c_memory import PROGRAMS
+from boxtests.test_c_runtime import SOURCE, append_script, list_script
+from boxtests.test_c_strings_lists import FINE, TRAPS
 
 SEEDS = range(200)
 

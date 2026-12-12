@@ -1,0 +1,53 @@
+# BOXoBOX tests on Linux and Windows. Started BY HAND only (workflow_dispatch): ramen-lang is a private repo, so
+# this workflow cannot download it until Dev has made a read-only token and stored it as the repo
+# secret RAMEN_LANG_READ_TOKEN (steps in MORNING_NOTES.md of ramen-lang, and in README.md here).
+# The workflow does NOT create any token or secret.
+name: tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      ramen_lang_ref:
+        description: "ramen-lang tag or branch to test against"
+        default: "v0.8.0"
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      # Windows checkouts must not turn \n into \r\n: tests compare bytes
+      - name: Keep line endings as they are
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v5
+        with:
+          path: BOXoBOX
+      # the language, next to BOXoBOX (the tests need its tests/native programs and test helpers)
+      - uses: actions/checkout@v5
+        with:
+          repository: DEVCODER100/ramen-lang
+          ref: ${{ inputs.ramen_lang_ref }}
+          token: ${{ secrets.RAMEN_LANG_READ_TOKEN }}
+          path: ramen-lang
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install zig
+        shell: bash
+        run: |
+          python -m pip install ziglang==0.17.1
+          python -c "import os, ziglang; print(os.path.dirname(ziglang.__file__))" >> "$GITHUB_PATH"
+      - run: zig version
+      - name: Install ramen-lang and BOXoBOX
+        working-directory: BOXoBOX
+        run: |
+          python -m pip install setuptools wheel
+          python -m pip install -e ../ramen-lang
+          python -m pip install -e . --no-deps
+      - name: Tests (byte for byte against `ramen run --ir`)
+        working-directory: BOXoBOX
+        run: python -m unittest discover -s boxtests -t .

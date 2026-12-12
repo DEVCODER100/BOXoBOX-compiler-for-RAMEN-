@@ -1,0 +1,108 @@
+# BOXoBOX
+
+**BOXoBOX is the compiler of the [RAMEN](https://github.com/DEVCODER100/ramen-lang) programming
+language.** It turns a RAMEN program into C and builds a native program with
+[zig](https://ziglang.org) (`zig cc`). This is version **0.1.0**, and it **compiles RAMEN v0.8.0**.
+
+```bash
+boxobox build hello.rmn -o hello        # make a program (Linux, or --target windows)
+boxobox build hello.rmn --run           # build it and run it
+boxobox build hello.rmn --emit-c        # also keep the C file
+```
+
+The program prints exactly what `ramen run --ir hello.rmn` prints: the same text, the same error
+messages, the same exit code. That is what the tests check, byte for byte.
+
+## What it compiles
+
+`int`, `float`, `bool`, `str`, `list[T]`, `Option[T]`, `Result[T, E]` (also inside each other),
+functions and recursion, `if`/`while`/`for`, `match` on `Some`/`None`/`Ok`/`Err` and on literals,
+`print`, and the usual built-ins. Strings and lists are reference counted: a program that ends
+holds no memory. Not compiled yet: classes, dicts, f-strings, file-level variables. The design is
+in [`CBACKEND.md`](CBACKEND.md); reports of each stage are in [`docs/reports/`](docs/reports/).
+
+## It depends on ramen-lang, and does not copy it
+
+The lexer, parser, checker, typed tree, IR, lowering, verifier and IR interpreter are **the
+language** and stay in the ramen-lang repo. BOXoBOX imports them (`import lower`, `import
+irinterp`, ...). Install the language first. ramen-lang is a private repo, so pip needs access to it.
+
+Next to each other:
+
+```text
+~/Projects/ramen-lang      the language (check out tag v0.8.0, or master)
+~/Projects/BOXoBOX         this repo
+```
+
+```bash
+cd ~/Projects/BOXoBOX
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ../ramen-lang          # the language, from the checkout next to this repo
+pip install -e . --no-deps            # BOXoBOX itself
+export PATH="$HOME/.local/bin:$PATH"  # where zig is (see below)
+```
+
+`pyproject.toml` names the dependency `ramen-lang @ git+https://github.com/DEVCODER100/ramen-lang.git@v0.8.0`
+(the tag BOXoBOX 0.1.0 compiles); `pip install -e ../ramen-lang` is what you use while both repos
+are being worked on.
+
+You also need **zig 0.17.1** (`pip install ziglang==0.17.1` works, or unpack it and put it on the
+PATH) and, for the memory-checking tests, `gcc`.
+
+## Tests
+
+```bash
+python -m unittest discover -s boxtests -t .
+```
+
+The tests use the **language's own** `tests/native/` programs and test helpers from the ramen-lang
+checkout (it is found as `../ramen-lang`, or from the environment variable `RAMEN_LANG_DIR`, or from
+the folder the installed `ramen` comes from). Nothing is copied. `boxtests/` has the differential
+tests (compiled output against `ramen run --ir`), the memory tests (a self-checking build, and gcc's
+AddressSanitizer), the runtime tests, and the random-program tests.
+
+Long random run, before every release (the rule: 2,000 programs or more of each kind, 0 disagreements):
+
+```bash
+python fuzz_long.py --seeds 2000                  # numbers
+python fuzz_long.py --seeds 2000 --kind lists     # strings and lists
+python fuzz_long.py --seeds 2000 --kind options   # Option and Result
+python fuzz_long.py --seeds 2000 --kind options --asan
+python benchmark_c.py                             # the speed table of all engines
+```
+
+## CI (not switched on yet)
+
+`.github/workflows/tests.yml` runs the tests on Linux and Windows, **only when started by hand**.
+ramen-lang is private, so the workflow needs a token that only the owner can make:
+
+1. GitHub, your picture, Settings, Developer settings, Personal access tokens, **Fine-grained
+   tokens**, Generate new token. Name: `boxobox-ci-read-ramen-lang`. Repository access: **Only
+   select repositories**, `DEVCODER100/ramen-lang`. Permissions: Repository permissions,
+   **Contents: Read-only** (GitHub adds Metadata: Read-only). Nothing else. Choose an expiry.
+2. In the BOXoBOX repo: Settings, Secrets and variables, Actions, **New repository secret**. Name:
+   `RAMEN_LANG_READ_TOKEN`. Value: the token.
+3. Actions tab, "tests", **Run workflow** (or `gh workflow run tests.yml`). The input
+   `ramen_lang_ref` is `v0.8.0`; that tag must have been pushed to ramen-lang first.
+
+## History
+
+The history of the compiler files (from `cbackend.py` in the first C backend commit, v0.5.0) was
+extracted from ramen-lang with `git filter-repo`: `git log --follow boxobox/cbackend.py` goes back
+through the old paths at the project root. The ramen-lang tags are kept here as
+`ramen-lang-v0.5.0` to `ramen-lang-v0.8.0`. BOXoBOX's own releases are `v0.1.0` and later.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `boxobox/` | the package: `cbackend.py` (IR to C), `ctools.py` (zig, WSL), `build.py` and `cli.py` (the commands), `runtime/ramen_rt.h` (the C runtime) |
+| `boxtests/` | the tests, the random-program generators, `wsl_driver.py` |
+| `CBACKEND.md` | the design |
+| `docs/reports/` | the stage reports and designs (C backend, strings and lists, memory, Option/Result) |
+| `LOG.md` | decisions and where to find the compiler bugs H1 to H19 |
+| `fuzz_long.py`, `benchmark_c.py` | long random run, speed table |
+
+## License
+
+MIT, Dev Gupta, 2026. See `LICENSE`.

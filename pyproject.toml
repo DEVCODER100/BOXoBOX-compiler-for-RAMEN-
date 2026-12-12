@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "boxobox"
+version = "0.1.0"
+description = "BOXoBOX: the RAMEN compiler (RAMEN to C to a native program with zig). Compiles RAMEN v0.8.0."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+# The language is NOT copied here: BOXoBOX uses its lexer, checker, IR and lowering. ramen-lang is
+# private, so pip needs access to it (a token in your git credentials). Locally:
+#   pip install -e ../ramen-lang
+dependencies = ["ramen-lang @ git+https://github.com/DEVCODER100/ramen-lang.git@v0.8.0"]
+
+[project.scripts]
+boxobox = "boxobox.cli:main"
+
+[tool.setuptools]
+packages = ["boxobox", "boxobox.runtime"]
+
+[tool.setuptools.package-data]
+"boxobox.runtime" = ["ramen_rt.h"]

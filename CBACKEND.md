@@ -4,15 +4,13 @@ Status: **ACCEPTED** (2026-12-07), **implemented in part 4a** (section 10 lists 
 including 5g, with one correction now in section 1: the call site (for the trail and for
 `too_deep`) is recorded by the **caller**, not the callee.
 
-> **Where the code is (Step 8a, 2026-12-12).** The compiler is the package `boxobox/`:
-> `cbackend.py`, `ctools.py`, `build.py` (`parse_build`, `build_file`, `run_built`: what used
-> to be in `ramen.py`), `cli.py` (the `boxobox` command), `runtime/ramen_rt.h` and
-> `runtime/test_rt.c`. Its tests are in `tests/boxobox/` (the C tests, the random-program
-> generators, `asan.py`, `bigfuzz.py`, `wsl_driver.py`, `c_reproducers/`). The dependency goes one
-> way: `boxobox` imports the language (`lower`, `irinterp`, `checker`, `ramen` ...); the language
-> does not import `boxobox`, except that `ramen build` calls `boxobox.build.command` and, if
-> the package is missing, says "Install BOXoBOX to build native programs". Older sections below
-> say `cbackend.py` and `runtime/ramen_rt.h`: read `boxobox/` in front of them.
+> **Where the code is (BOXoBOX).** This file was written in the ramen-lang repo; since Step 8 it
+> lives with the compiler. The compiler is the package `boxobox/`: `cbackend.py`, `ctools.py`,
+> `build.py`, `cli.py` and `runtime/ramen_rt.h` + `runtime/test_rt.c`. Its tests are in
+> `boxtests/` (older sections say `boxtests/test_c_*.py`: read `boxtests/` there, and
+> `boxtests/` means `boxtests/` too). Programs it builds (`tests/native/` in ramen-lang) and the language
+> modules (`lower.py`, `irinterp.py`, `checker.py`, ...) come from **ramen-lang**, which BOXoBOX
+> depends on and never copies. Reports of Stages 4 to 7 are in `docs/reports/`.
 
 ## 0. What this step does, in one picture
 
@@ -395,12 +393,12 @@ All new tests that need zig **skip** with the message "zig is not installed (win
 --id zig.zig)" when it is missing. I will also check myself that **0 are skipped** on this PC
 (a skipped test looks green).
 
-1. **Runtime helper tests** (`tests/boxobox/test_c_runtime.py`): `boxobox/runtime/test_rt.c` is built once by
+1. **Runtime helper tests** (`boxboxtests/test_c_runtime.py`): `boxobox/runtime/test_rt.c` is built once by
    zig and fed many values; Python computes the expected answers. Overflow edges of every
    checked op, floor division and remainder on all sign combinations and `MIN`/`-1`/`0`,
    `range.len` edges, `f2i`/`round` edges, `truediv.i`, `floordiv.f`/`mod.f`, float printing
    (section 3).
-2. **Differential tests** (`tests/boxobox/test_c_backend.py`): for **every program in `tests/native/`**
+2. **Differential tests** (`boxboxtests/test_c_backend.py`): for **every program in `tests/native/`**
    that is in the numeric core (18 today; the test finds them itself, so new ones join
    automatically), run `python ramen.py run --ir <path>` and the built `.exe`, both from the
    project folder with the same path, and demand **the same stdout, stderr and exit code, byte
@@ -503,7 +501,7 @@ Everything above was built as written, except these points (each is in RESEARCH_
   behaviour, caught by `-fsanitize=undefined` in the tests); it now returns `0.0` or `-0.0`
   first (H3).
 - **The random tests (section 6, item 5)** run the IR interpreter inside WSL through
-  `tests/boxobox/wsl_driver.py`: `ramen.main(["run", "--ir", path])` in a forked child whose stdout and
+  `boxtests/wsl_driver.py`: `ramen.main(["run", "--ir", path])` in a forked child whose stdout and
   stderr are files, so the bytes and the exit code are the command line's without starting
   Python 563 times. `test_the_driver_gives_the_bytes_of_the_command_line` checks the driver
   against real `python3 ramen.py run --ir` processes on 5 `tests/native` programs (three of
@@ -534,14 +532,14 @@ No new language features in native code. What changed:
   clear message.
 - **Packaging.** `pyproject.toml` lists every module and installs `boxobox/runtime/ramen_rt.h` (the folder
   `runtime` is a package only for that), so an installed `ramen` can check, run and build.
-- **Bigger random tests.** `tests/boxobox/fuzzgen_big.py` makes programs with several functions that call
+- **Bigger random tests.** `boxboxtests/fuzzgen_big.py` makes programs with several functions that call
   each other, recursion guarded by a depth parameter, `while` with `break` and `continue`, nested
-  `if`, and `-> None` functions; 2,000 fixed seeds run in the test suite (`tests/boxobox/test_c_fuzz_big.py`),
+  `if`, and `-> None` functions; 2,000 fixed seeds run in the test suite (`boxboxtests/test_c_fuzz_big.py`),
   and `python fuzz_long.py --seeds N` runs as many as you want.
 - **Functions are not `static` (H13).** LLVM 22 (inside zig 0.17) could guess too small a range
   for the argument of a recursive `static` function, and a compiled program printed `:` for 10
   This is a known LLVM bug (llvm#219503), fixed in LLVM 23.1.7. The workaround (the generated
-  RAMEN functions have external linkage) and its test `tests/boxobox/test_c_h13.py` stay until zig ships an
+  RAMEN functions have external linkage) and its test `boxboxtests/test_c_h13.py` stay until zig ships an
   LLVM with the fix; then remove the workaround but keep the test. Details: RESEARCH_LOG H13.
 - **Continuous testing.** `.github/workflows/tests.yml`: Linux and Windows, Python 3.12, zig 0.17.1 (installed from PyPI, `ziglang==0.17.1`; RESEARCH_LOG D45).
 
@@ -595,7 +593,7 @@ field `refs`, the number of variables and lists that hold it, and is freed when 
 - **Cycles** cannot happen, because of the types (`tests/test_no_cycles.py`). If classes or
   dicts are ever compiled, this has to be looked at again.
 - **Testing:** `-DRAMEN_CHECK_MEMORY` (all differential and random tests) exits with code 70 if
-  a program ends while it holds memory, and overwrites what it frees. `tests/boxobox/test_c_asan.py`
+  a program ends while it holds memory, and overwrites what it frees. `boxboxtests/test_c_asan.py`
   builds the same programs with gcc's AddressSanitizer and LeakSanitizer.
 
 ## 15. Option and Result (Stage 7)
@@ -617,7 +615,7 @@ runtime.
 - **`eq` / `show` / `freeze`:** `O_eq` compares tags, then insides; `O_show` writes `None`,
   `Some(...)`, `Ok(...)`, `Err(...)` with the inside shown as it is inside a list (a string has
   quotes); `O_freeze` freezes the inside (a deep copy where there is a list).
-- **Tests:** `tests/boxobox/test_c_coverage.py` (every compilable function translates and compiles with
-  no warning), corner programs in `tests/boxobox/test_c_memory.py` (also under AddressSanitizer),
-  random programs from `tests/boxobox/fuzzgen_options.py` (300 in the normal test run,
+- **Tests:** `boxboxtests/test_c_coverage.py` (every compilable function translates and compiles with
+  no warning), corner programs in `boxboxtests/test_c_memory.py` (also under AddressSanitizer),
+  random programs from `boxboxtests/fuzzgen_options.py` (300 in the normal test run,
   `fuzz_long.py --kind options` for more).

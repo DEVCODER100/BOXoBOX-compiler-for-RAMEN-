@@ -1,7 +1,7 @@
 """Speed of the C backend against the three Python engines (STEP4A_REPORT.md, speed table).
 
     python benchmark_c.py          (needs zig; on Windows also WSL with python3)
-    python benchmark_c.py --against ../ramen-0.7.0      (Linux only; STAGE6_REPORT.md)
+    python benchmark_c.py --against ../ramen-0.7.0      (Linux only; docs/reports/STAGE6_REPORT.md)
 
 With --against, only compiled programs: this checkout against another one (an older version),
 the best of 30 runs each, turn about, with the most memory each process used.
@@ -265,6 +265,14 @@ def most_memory(program):
     return usage.ru_maxrss / 1024
 
 
+def builder(root):
+    """The command that builds in a checkout: `boxobox` of a BOXoBOX checkout, or `ramen.py` of an
+    older ramen-lang (before Step 8 the compiler was in it)."""
+    shim = os.path.join(root, "boxtests", "cli_here.py")
+    return [sys.executable, shim] if os.path.exists(shim) else [sys.executable,
+                                                                os.path.join(root, "ramen.py")]
+
+
 def against(other):
     """The compiled programs of the checkout in `other` against those of this one."""
     here = os.path.dirname(os.path.abspath(__file__))
@@ -278,7 +286,7 @@ def against(other):
             programs = []
             for number, root in enumerate((os.path.abspath(other), here)):
                 programs.append(os.path.join(folder, f"{name}_{number}"))
-                built = subprocess.run([sys.executable, os.path.join(root, "ramen.py"), "build",
+                built = subprocess.run([*builder(root), "build",
                                         path, "--target", "linux", "-o", programs[-1]],
                                        capture_output=True)
                 if built.returncode != 0 and number == 0:  # the older version cannot build it
@@ -308,7 +316,9 @@ def main():
         against(sys.argv[2])
         return
     here = os.path.dirname(os.path.abspath(__file__))
-    ramen = [sys.executable, os.path.join(here, "ramen.py")]
+    import boxtests
+    ramen = [sys.executable, os.path.join(boxtests.LANG_ROOT, "ramen.py")]  # `run` is the language
+    box = builder(here)  # `build` is this repo's compiler
     # WSL can keep the folder open for a moment after the last run: do not fail on clean-up
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         rows, builds, outputs = {}, {}, {}
@@ -324,11 +334,11 @@ def main():
                 print(f"{name:8} {engine:15} {seconds:7.2f} s   {out}", flush=True)
             for label, flags in BUILDS.items():
                 exe = f"{name}_{label.replace(' ', '_')}"
-                seconds, _ = timed(ramen + ["build", path, "--target", "linux", "-o",
+                seconds, _ = timed(box + ["build", path, "--target", "linux", "-o",
                                             os.path.join(folder, exe), *flags])
                 builds[name, label] = seconds
                 outputs[name].add(ctools.run_in_wsl(["./" + exe], folder)[0].decode().strip())
-            seconds, _ = timed(ramen + ["build", path, "--target", "windows", "-o",
+            seconds, _ = timed(box + ["build", path, "--target", "windows", "-o",
                                         os.path.join(folder, name + ".exe")])
             builds[name, "windows"] = seconds
         with open(os.path.join(folder, "inner.py"), "w", encoding="utf-8") as file:

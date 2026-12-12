@@ -21,7 +21,7 @@ import unittest
 from boxobox import cbackend
 from boxobox import ctools
 from tests.helpers import ROOT
-from tests.boxobox.test_c_backend import core_programs
+from boxtests.test_c_backend import core_programs
 
 
 def relative(path):

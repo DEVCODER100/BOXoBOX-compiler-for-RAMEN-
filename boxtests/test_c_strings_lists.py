@@ -13,7 +13,7 @@ import unittest
 from boxobox import cbackend
 from boxobox import ctools
 from tests.helpers import ROOT
-from tests.boxobox.test_c_backend import ramen
+from boxtests.test_c_backend import ramen
 
 RAMEN = os.path.join(ROOT, "ramen.py")
 

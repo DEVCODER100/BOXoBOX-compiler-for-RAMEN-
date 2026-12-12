@@ -51,6 +51,16 @@ PATH) and, for the memory-checking tests, `gcc`.
 
 ## Tests
 
+**On Linux, run them through ramen-lang's chunked runner** (one test file, or 200 random
+programs, at a time, each under a hard 4 GB memory limit; never as one big process):
+
+```bash
+python ../ramen-lang/tools/run_chunked.py tests --root .
+python ../ramen-lang/tools/run_chunked.py random --root . --seeds 2000 --kind lists
+```
+
+On GitHub and on Windows they run the plain way:
+
 ```bash
 python -m unittest discover -s boxtests -t .
 ```
@@ -64,10 +74,10 @@ AddressSanitizer), the runtime tests, and the random-program tests.
 Long random run, before every release (the rule: 2,000 programs or more of each kind, 0 disagreements):
 
 ```bash
-python fuzz_long.py --seeds 2000                  # numbers
-python fuzz_long.py --seeds 2000 --kind lists     # strings and lists
-python fuzz_long.py --seeds 2000 --kind options   # Option and Result
-python fuzz_long.py --seeds 2000 --kind options --asan
+python ../ramen-lang/tools/run_chunked.py random --root . --seeds 2000                  # numbers
+python ../ramen-lang/tools/run_chunked.py random --root . --seeds 2000 --kind lists     # strings and lists
+python ../ramen-lang/tools/run_chunked.py random --root . --seeds 2000 --kind options   # Option and Result
+python ../ramen-lang/tools/run_chunked.py random --root . --seeds 2000 --kind options --asan
 python benchmark_c.py                             # the speed table of all engines
 ```
 

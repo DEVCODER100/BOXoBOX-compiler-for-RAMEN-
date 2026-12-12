@@ -2,6 +2,7 @@
 # this workflow cannot download it until Dev has made a read-only token and stored it as the repo
 # secret RAMEN_LANG_READ_TOKEN (steps in MORNING_NOTES.md of ramen-lang, and in README.md here).
 # The workflow does NOT create any token or secret.
+# Run it: gh workflow run tests.yml --ref master -f ramen_lang_ref=<tag>
 name: tests
 
 on:

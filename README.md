@@ -31,7 +31,7 @@ irinterp`, ...). Install the language first. ramen-lang is a private repo, so pi
 Next to each other:
 
 ```text
-~/Projects/ramen-lang      the language (check out tag v0.8.0, or master)
+~/Projects/ramen-lang      the language (master)
 ~/Projects/BOXoBOX         this repo
 ```
 
@@ -46,6 +46,9 @@ export PATH="$HOME/.local/bin:$PATH"  # where zig is (see below)
 `pyproject.toml` names the dependency `ramen-lang @ git+https://github.com/DEVCODER100/ramen-lang.git@v0.8.0`
 (the tag BOXoBOX 0.1.0 compiles); `pip install -e ../ramen-lang` is what you use while both repos
 are being worked on.
+
+RAMEN after v0.8.0 has no compiler of its own: its `ramen build` calls the installed BOXoBOX, so
+the two are installed together as above.
 
 You also need **zig 0.17.1** (`pip install ziglang==0.17.1` works, or unpack it and put it on the
 PATH) and, for the memory-checking tests, `gcc`.
@@ -82,19 +85,18 @@ python ../ramen-lang/tools/run_chunked.py random --root . --seeds 2000 --kind op
 python benchmark_c.py                             # the speed table of all engines
 ```
 
-## CI (not switched on yet)
+## CI
 
-`.github/workflows/tests.yml` runs the tests on Linux and Windows, **only when started by hand**.
-ramen-lang is private, so the workflow needs a token that only the owner can make:
+`.github/workflows/tests.yml` runs the tests on Linux and Windows, **only when started by hand**:
 
-1. GitHub, your picture, Settings, Developer settings, Personal access tokens, **Fine-grained
-   tokens**, Generate new token. Name: `boxobox-ci-read-ramen-lang`. Repository access: **Only
-   select repositories**, `DEVCODER100/ramen-lang`. Permissions: Repository permissions,
-   **Contents: Read-only** (GitHub adds Metadata: Read-only). Nothing else. Choose an expiry.
-2. In the BOXoBOX repo: Settings, Secrets and variables, Actions, **New repository secret**. Name:
-   `RAMEN_LANG_READ_TOKEN`. Value: the token.
-3. Actions tab, "tests", **Run workflow** (or `gh workflow run tests.yml`). The input
-   `ramen_lang_ref` is `v0.8.0`; that tag must have been pushed to ramen-lang first.
+```bash
+gh workflow run tests.yml --ref master -f ramen_lang_ref=master
+```
+
+`ramen_lang_ref` is the ramen-lang branch or tag to test against. ramen-lang is private, so the
+workflow reads it with the repository secret `RAMEN_LANG_READ_TOKEN`: a fine-grained token with
+**Contents: Read-only** on `DEVCODER100/ramen-lang` and nothing else. When it expires, make a new
+one and replace the secret.
 
 ## History
 

@@ -19,7 +19,10 @@ messages, the same exit code. That is what the tests check, byte for byte.
 functions and recursion, `if`/`while`/`for`, `match` on `Some`/`None`/`Ok`/`Err` and on literals,
 `print`, and the usual built-ins. Strings and lists are reference counted: a program that ends
 holds no memory. A compiled program may hold 1024 MB at one time (`--memory-limit MB` sets another
-number) and stops with a RAMEN error past that. Not compiled yet: classes, dicts, f-strings, file-level variables. The design is
+number) and stops with a RAMEN error past that. Not compiled yet: classes, dicts, f-strings, file-level
+variables, slices, list comprehensions, `in` / `not in`, `try`/`raise`/`assert`, the standard library modules,
+Python imports and functions from another file. `ramen check file.rmn --native` says which functions
+can be compiled, and why not. The design is
 in [`CBACKEND.md`](CBACKEND.md); reports of each stage are in [`docs/reports/`](docs/reports/).
 
 ## It depends on ramen-lang, and does not copy it
@@ -36,7 +39,10 @@ Next to each other:
 ```
 
 ```bash
-cd ~/Projects/BOXoBOX
+cd ~/Projects
+git clone https://github.com/DEVCODER100/ramen-lang.git
+git clone https://github.com/DEVCODER100/BOXoBOX-compiler-for-RAMEN-.git BOXoBOX
+cd BOXoBOX
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ../ramen-lang          # the language, from the checkout next to this repo
 pip install -e . --no-deps            # BOXoBOX itself
@@ -50,8 +56,26 @@ are being worked on.
 RAMEN after v0.8.0 has no compiler of its own: its `ramen build` calls the installed BOXoBOX, so
 the two are installed together as above.
 
-You also need **zig 0.17.1** (`pip install ziglang==0.17.1` works, or unpack it and put it on the
-PATH) and, for the memory-checking tests, `gcc`.
+You also need **zig 0.17.1** and, for the memory-checking tests, `gcc`. Unpack zig from
+ziglang.org/download and put its folder on your PATH. `pip install ziglang==0.17.1` has it too, but
+does not put `zig` on the PATH: set `RAMEN_ZIG` to the `zig` file inside the installed package:
+
+```bash
+export RAMEN_ZIG="$(python -c 'import os, ziglang; print(os.path.join(os.path.dirname(ziglang.__file__), "zig"))')"
+```
+
+## First build
+
+A program starts in `fn main() -> None:`. Save this as `hello.rmn`:
+
+```text
+fn main() -> None:
+    print("hello")
+```
+
+```bash
+boxobox build hello.rmn --run           # prints: hello
+```
 
 ## Tests
 
@@ -121,7 +145,7 @@ through the old paths at the project root. The ramen-lang tags are kept here as
 | `boxtests/` | the tests, the random-program generators, `wsl_driver.py` |
 | `CBACKEND.md` | the design |
 | `docs/reports/` | the stage reports and designs (C backend, strings and lists, memory, Option/Result) |
-| `LOG.md` | decisions and where to find the compiler bugs H1 to H19 |
+| `LOG.md` | decisions and where to find the compiler bugs H1 to H20 |
 | `fuzz_long.py`, `benchmark_c.py` | long random run, speed table |
 
 ## License

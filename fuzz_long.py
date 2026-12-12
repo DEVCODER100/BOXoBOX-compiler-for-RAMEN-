@@ -6,10 +6,10 @@
     python fuzz_long.py --seeds 20000 --kind options
     python fuzz_long.py --seeds 2000 --kind lists --asan     (Linux, needs gcc: slower)
 
-Each seed makes one random program. `--kind numbers` (the default, boxboxtests/fuzzgen_big.py):
+Each seed makes one random program. `--kind numbers` (the default, boxtests/fuzzgen_big.py):
 several functions that call each other, recursion with a depth guard, while loops with break
-and continue, nested ifs, `-> None` functions. `--kind lists` (boxboxtests/fuzzgen_lists.py):
-strings and lists, shared and frozen. `--kind options` (boxboxtests/fuzzgen_options.py): Option and
+and continue, nested ifs, `-> None` functions. `--kind lists` (boxtests/fuzzgen_lists.py):
+strings and lists, shared and frozen. `--kind options` (boxtests/fuzzgen_options.py): Option and
 Result, `match`, lists inside them and the other way round. It runs on `ramen run --ir` and as a compiled program (in WSL on Windows, directly
 on Linux) and the stdout, stderr and exit code must be equal byte for byte. Seeds are run in
 chunks of 200. The compiled programs check that they free all their memory; with --asan they

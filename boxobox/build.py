@@ -10,7 +10,6 @@ import sys
 
 from ramen import describe, fill_file, print_problem
 
-# flags for speed measurements only (CBACKEND.md section 5g): flag -> C macro
 # `ramen build` flags for speed measurements only (CBACKEND.md section 5g): flag -> C macro
 BENCH = {"--bench-no-overflow": ("RAMEN_NO_OVERFLOW_CHECKS", "overflow checks are off"),
          "--bench-no-positions": ("RAMEN_NO_POSITIONS", "errors show no call trail"),
@@ -51,6 +50,9 @@ def parse_build(arguments):
             else:
                 return build_problem("UsageError", f"unknown target {value!r}",
                                      "Use --target windows or --target linux.")
+        elif word.startswith("-") and len(word) > 1:
+            return build_problem("UsageError", f"unknown option {word!r}",
+                                 "The options are -o, --target, --memory-limit, --emit-c and --run.")
         elif path is None:
             path = word
         else:
@@ -64,6 +66,10 @@ def parse_build(arguments):
     return path, output, target, memory_limit
 
 
+def same_file(written, source):
+    return os.path.exists(written) and os.path.exists(source) and os.path.samefile(written, source)
+
+
 def build_file(path, output, target, flags, memory_limit=None):
     """`ramen build`: the .rmn file -> C -> zig cc -> a program at `output`. Returns None or a
     problem. With --emit-c (or when zig refuses our C) the C file is kept next to it."""
@@ -71,6 +77,10 @@ def build_file(path, output, target, flags, memory_limit=None):
     import tempfile
 
     from boxobox import cbackend, ctools
+    c_kept = os.path.splitext(output)[0] + ".c" if output.endswith(".exe") else output + ".c"
+    if same_file(output, path) or same_file(c_kept, path):
+        return build_problem("UsageError", f"this would overwrite your source file {path!r}",
+                             "Give the program another name: -o name")
     try:
         c_text = cbackend.c_from_file(path, target)
     except cbackend.NotBuildable as refusal:
@@ -79,13 +89,15 @@ def build_file(path, output, target, flags, memory_limit=None):
         return build_problem("BuildError", str(refusal),
                              "Use only int, float, bool, str, list, Option and Result in `main` "
                              "and the functions it calls.")
-    c_kept = os.path.splitext(output)[0] + ".c" if output.endswith(".exe") else output + ".c"
     defines = [f"-DRAMEN_MEMORY_LIMIT_MB={memory_limit}"] if memory_limit else []
     for flag, (macro, words) in BENCH.items():
         if flag in flags:
             defines.append(f"-D{macro}")
             print(f"ramen build: benchmark build: {words}, results may differ from "
                   f"ramen run", file=sys.stderr)
+    if os.path.isdir(output):
+        return build_problem("UsageError", f"{output!r} is a folder",
+                             "Give the name of a file: -o folder/name")
     with tempfile.TemporaryDirectory() as folder:
         c_path = os.path.join(folder, "program.c")
         with open(c_path, "w", encoding="utf-8", newline="\n") as file:
@@ -96,15 +108,22 @@ def build_file(path, output, target, flags, memory_limit=None):
             ok, messages = ctools.compile_c(c_path, exe, defines, target)
         except ctools.ZigMissing as missing:
             return build_problem("BuildError", "zig is not installed", str(missing))
+        except OSError as error:
+            return build_problem("BuildError", f"cannot start zig: {error.strerror}",
+                                 "Check RAMEN_ZIG, or the zig on your PATH.")
+        try:
+            if not ok or "--emit-c" in flags:
+                shutil.copyfile(c_path, c_kept)
+            if ok:
+                shutil.move(exe, output)
+        except OSError as error:
+            return build_problem("BuildError", f"cannot write {error.filename!r}: {error.strerror}",
+                                 "Check that the folder exists and that you may write there.")
         if not ok:
-            shutil.copyfile(c_path, c_kept)
             return build_problem(
                 "InternalError", "the C compiler refused the C code that ramen made. This is "
                 f"a bug in the C backend, not in your program. The C file is kept: {c_kept}\n"
                 + messages, "Please report it, with the .rmn file and the C file.")
-        if "--emit-c" in flags:
-            shutil.copyfile(c_path, c_kept)
-        shutil.move(exe, output)
     return None
 
 

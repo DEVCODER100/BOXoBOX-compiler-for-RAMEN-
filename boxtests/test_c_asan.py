@@ -1,4 +1,4 @@
-"""The compiled programs under AddressSanitizer and LeakSanitizer (tests/asan.py).
+"""The compiled programs under AddressSanitizer and LeakSanitizer (boxtests/asan.py).
 
 Every test program of the C backend is built with gcc and the memory checkers, and must still
 print exactly what `ramen run --ir` prints: a bad memory access or a leak writes a report to

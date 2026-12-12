@@ -53,6 +53,14 @@ class Command(unittest.TestCase):
                     self.assertEqual(file.read(), text)
 
     @unittest.skipIf(ctools.find_zig() is None, "zig is not installed")
+    def test_an_output_that_cannot_be_written_is_an_error_not_a_traceback(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for output in (folder, os.path.join(folder, "no", "such", "fib")):
+                out, err, code = boxobox_command("build", FIB, "-o", output)
+                self.assertEqual((code, out), (1, ""), err)
+                self.assertNotIn("Traceback", err)
+
+    @unittest.skipIf(ctools.find_zig() is None, "zig is not installed")
     def test_build_makes_a_program_and_the_c_file(self):
         with tempfile.TemporaryDirectory() as folder:
             exe = os.path.join(folder, "fib")

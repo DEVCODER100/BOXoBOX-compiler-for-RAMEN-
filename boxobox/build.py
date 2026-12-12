@@ -93,6 +93,9 @@ def build_file(path, output, target, flags, memory_limit=None):
             defines.append(f"-D{macro}")
             print(f"ramen build: benchmark build: {words}, results may differ from "
                   f"ramen run", file=sys.stderr)
+    if os.path.isdir(output):
+        return build_problem("UsageError", f"{output!r} is a folder",
+                             "Give the name of a file: -o folder/name")
     with tempfile.TemporaryDirectory() as folder:
         c_path = os.path.join(folder, "program.c")
         with open(c_path, "w", encoding="utf-8", newline="\n") as file:
@@ -103,15 +106,22 @@ def build_file(path, output, target, flags, memory_limit=None):
             ok, messages = ctools.compile_c(c_path, exe, defines, target)
         except ctools.ZigMissing as missing:
             return build_problem("BuildError", "zig is not installed", str(missing))
+        except OSError as error:
+            return build_problem("BuildError", f"cannot start zig: {error.strerror}",
+                                 "Check RAMEN_ZIG, or the zig on your PATH.")
+        try:
+            if not ok or "--emit-c" in flags:
+                shutil.copyfile(c_path, c_kept)
+            if ok:
+                shutil.move(exe, output)
+        except OSError as error:
+            return build_problem("BuildError", f"cannot write {error.filename!r}: {error.strerror}",
+                                 "Check that the folder exists and that you may write there.")
         if not ok:
-            shutil.copyfile(c_path, c_kept)
             return build_problem(
                 "InternalError", "the C compiler refused the C code that ramen made. This is "
                 f"a bug in the C backend, not in your program. The C file is kept: {c_kept}\n"
                 + messages, "Please report it, with the .rmn file and the C file.")
-        if "--emit-c" in flags:
-            shutil.copyfile(c_path, c_kept)
-        shutil.move(exe, output)
     return None
 
 

@@ -82,7 +82,9 @@ def compile_c(c_path, exe_path, extra=(), target="windows"):
     """Run `zig cc` on one C file. Returns (ok, compiler messages). Raises ZigMissing."""
     zig = find_zig()
     if zig is None:
-        raise ZigMissing(INSTALL_HINT)
+        chosen = os.environ.get("RAMEN_ZIG")
+        wrong = f"RAMEN_ZIG is set to {chosen!r}, and there is no file there. " if chosen else ""
+        raise ZigMissing(wrong + INSTALL_HINT)
     c_path, exe_path = os.path.abspath(c_path), os.path.abspath(exe_path)
     command = [zig, "cc", *TARGETS[target], *FLAGS, *extra, c_path, "-o", exe_path]
     for _ in range(ZIG_ATTEMPTS):

@@ -10,7 +10,7 @@ on:
     inputs:
       ramen_lang_ref:
         description: "ramen-lang tag or branch to test against"
-        default: "v0.8.0"
+        default: "master"
 
 jobs:
   test:

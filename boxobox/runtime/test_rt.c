@@ -1,4 +1,4 @@
-/* test_rt.c: a tiny program that tests the helpers of ramen_rt.h (tests/test_c_runtime.py).
+/* test_rt.c: a tiny program that tests the helpers of ramen_rt.h (boxtests/test_c_runtime.py).
  *
  * It reads one operation per line on stdin and prints one answer line. Ints are decimal;
  * floats are the 16 hex digits of their bits, so nothing is lost on the way. A trap prints

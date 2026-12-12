@@ -2,13 +2,17 @@
 item 5). The generator is tests/fuzzgen_big.py; the seeds are FIXED (0 to 1999), so the same
 2,000 programs run every time. stdout, stderr and the exit code must be equal byte for byte.
 For many more seeds run `python fuzz_long.py --seeds 20000`.
+The one exception: with RAMEN_SHORT_FUZZ set (.github/workflows/tests.yml does) only the first 300
+are built and run; all 2,000 run in long.yml and on a developer's computer.
 """
 
+import os
 import unittest
 
 from boxtests import bigfuzz, fuzzgen_big
 
 SEEDS = range(2000)
+RUN = SEEDS[:300] if os.environ.get("RAMEN_SHORT_FUZZ") else SEEDS  # the ones built and run
 
 
 class BigFuzzShapes(unittest.TestCase):
@@ -34,17 +38,17 @@ class BigFuzzShapes(unittest.TestCase):
 
 
 class BigFuzz(unittest.TestCase):
-    def test_2000_programs_agree_with_the_ir_interpreter(self):
+    def test_the_programs_agree_with_the_ir_interpreter(self):
         problem = bigfuzz.problem_here()
         if problem:
             self.skipTest(problem)
-        summary = bigfuzz.run_seeds(SEEDS)
+        summary = bigfuzz.run_seeds(RUN)
         print(f"\nbig C fuzz: {summary['count']} programs compiled and run, "
               f"{len(summary['refused'])} refused, {len(summary['wrong'])} disagreements, "
               f"{summary['lines']} lines printed; results: {summary['kinds']}")
         self.assertEqual(summary["wrong"][:2], [])
-        self.assertLessEqual(len(summary["refused"]), 20)
-        self.assertGreaterEqual(summary["count"], 1980)
+        self.assertLessEqual(len(summary["refused"]), len(RUN) // 100)
+        self.assertGreaterEqual(summary["count"], len(RUN) - len(RUN) // 100)
         kinds = summary["kinds"]
         self.assertGreater(kinds.get("ok", 0), summary["count"] // 2, kinds)
         for kind in ("division by zero", "integer overflow", "range step cannot be 0",

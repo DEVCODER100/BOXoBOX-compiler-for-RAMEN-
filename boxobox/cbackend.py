@@ -437,7 +437,7 @@ class FunctionWriter:
         # function, LLVM's ipsccp pass could guess too small a range for an argument (4 at most,
         # when the recursion passes 10) and the program printed `:` for 10. A function with external
         # linkage gets no guess. Remove this when our zig ships LLVM 23.1.7 or newer,
-        # but keep the test (tests/test_c_h13.py).
+        # but keep the test (boxtests/test_c_h13.py).
         return f"{c_type(function.returns)} {c_name('r_', function.name)}({params})"
 
     def site(self, instr, callee=None, message=None):

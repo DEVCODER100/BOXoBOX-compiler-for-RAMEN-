@@ -443,7 +443,7 @@ line. A `str` slot or a `tostr` has none. Options:
 
 Everything of Stages 5 to 7 (strings and lists, memory management, Option/Result/`match`) came later, see sections 13 to 15. Still not there:
 program arguments, top-level statements other than the `main()` call (like `ramen run --ir`,
-only `main` runs), Linux/macOS builds, and other targets.
+only `main` runs), macOS builds, and other targets (Linux builds came later, section 12).
 
 ---
 

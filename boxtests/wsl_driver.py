@@ -19,7 +19,6 @@ and it cannot use up the computer's memory.
 
 import json
 import os
-import resource
 import subprocess
 import sys
 import tempfile
@@ -35,6 +34,7 @@ RAN_AWAY = 97  # the exit code of the child when the interpreter ran out of its 
 
 
 def limit(memory):
+    import resource  # Linux only; a test on Windows imports this file
     if memory:
         resource.setrlimit(resource.RLIMIT_AS, (memory, memory))
     resource.setrlimit(resource.RLIMIT_FSIZE, (OUTPUT, OUTPUT))
@@ -50,6 +50,8 @@ def run_ir(path, folder):
     """[stdout, stderr, exit code], or None when the program reached a limit."""
     import ramen
     out_path, err_path = os.path.join(folder, "out"), os.path.join(folder, "err")
+    sys.stdout.flush()  # or the child would write what is still buffered a second time
+    sys.stderr.flush()
     pid = os.fork()
     if pid == 0:  # the child: be `ramen run --ir path`
         code = 0

@@ -6,15 +6,24 @@ For many more seeds run `python fuzz_long.py --seeds 20000 --kind lists`.
 """
 
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 
-from boxtests import bigfuzz, fuzzgen_lists, wsl_driver
+from boxtests import BOX_ROOT, bigfuzz, fuzzgen_lists, wsl_driver
 
 SEEDS = range(300)
 
 
 class ListFuzzShapes(unittest.TestCase):
+    def test_the_driver_can_be_imported_without_the_linux_only_modules(self):
+        """This file imports the driver, and it is also loaded on Windows."""
+        code = ("import sys; sys.modules['resource'] = None; "
+                "import boxtests.wsl_driver")
+        done = subprocess.run([sys.executable, "-c", code], cwd=BOX_ROOT, capture_output=True)
+        self.assertEqual(done.returncode, 0, done.stderr.decode())
+
     def test_a_seed_always_makes_the_same_program(self):
         for seed in (0, 1, 77, 299):
             self.assertEqual(fuzzgen_lists.program(seed), fuzzgen_lists.program(seed))
@@ -36,8 +45,8 @@ class ListFuzzShapes(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "p.rmn")
             with open(path, "w", encoding="utf-8", newline="\n") as file:
-                file.write('fn main() -> None:\n    let mut s = "ab"\n'
-                           '    while True:\n        s += s\n\nmain()\n')
+                file.write('fn main() -> None:\n    let mut b = ["ab"]\n'
+                           '    while True:\n        b[0] = str(b)\n\nmain()\n')
             self.assertIsNone(wsl_driver.run_ir(path, folder))
 
     def test_the_programs_have_the_shapes_we_wanted(self):

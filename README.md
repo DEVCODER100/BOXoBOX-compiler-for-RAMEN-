@@ -84,6 +84,7 @@ boxobox build hello.rmn --run           # prints: hello
 programs, at a time, each under a hard 4 GB memory limit; never as one big process):
 
 ```bash
+pip install setuptools wheel          # the packaging test builds wheels; without these it is skipped
 python ../ramen-lang/tools/run_chunked.py tests --root .
 python ../ramen-lang/tools/run_chunked.py random --root . --seeds 2000 --kind lists
 ```

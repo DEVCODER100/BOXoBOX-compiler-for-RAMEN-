@@ -2,7 +2,7 @@
 
 Reads JSON from stdin: a list of jobs {"ir": path or null, "exe": [program, args...] or null}.
 A job may also have "sanitized": true: the program was built with AddressSanitizer, and it is
-checked for leaks only if `ramen run --ir` ended well (tests/asan.py says why).
+checked for leaks only if `ramen run --ir` ended well (boxtests/asan.py says why).
 For each job it runs
   * `ramen run --ir path`: ramen.main in a forked child whose stdout and stderr are files, so
     the bytes and the exit code are exactly what the command line gives, without starting

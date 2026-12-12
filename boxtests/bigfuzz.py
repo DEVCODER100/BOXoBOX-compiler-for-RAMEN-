@@ -2,13 +2,13 @@
 stdout, stderr and the exit code byte for byte (Part 4b item 5). The compiled programs check
 their own memory (ctools.CHECK_MEMORY): one that leaks exits with code 70, which is a
 disagreement. The programs come from a
-generator: tests/fuzzgen_big.py (numbers) or tests/fuzzgen_lists.py (strings and lists).
+generator: boxtests/fuzzgen_big.py (numbers) or boxtests/fuzzgen_lists.py (strings and lists).
 
-Used by tests/test_c_fuzz_big.py and tests/test_c_fuzz_lists.py (fixed seeds, part of the
+Used by boxtests/test_c_fuzz_big.py and boxtests/test_c_fuzz_lists.py (fixed seeds, part of the
 normal test run) and by
 fuzz_long.py (as many seeds as you ask for). The programs are compiled 100 to a C file, each
-with its own prefix, and one run of tests/wsl_driver.py (in WSL on Windows, directly on Linux)
-runs every one of them, exactly like tests/test_c_fuzz.py.
+with its own prefix, and one run of boxtests/wsl_driver.py (in WSL on Windows, directly on Linux)
+runs every one of them, exactly like boxtests/test_c_fuzz.py.
 """
 
 import json
@@ -72,7 +72,7 @@ def compile_batch(job):
 
 
 def drive(chunk):
-    """Run a list of jobs with tests/wsl_driver.py; the results, in the same order."""
+    """Run a list of jobs with boxtests/wsl_driver.py; the results, in the same order."""
     out, err, code = ctools.run_in_wsl(["python3", ctools.wsl_path(DRIVER)], ROOT,
                                        json.dumps(chunk).encode(), timeout=3000)
     if (err, code) != (b"", 0):
@@ -84,7 +84,7 @@ def run_seeds(seeds, make=fuzzgen_big.program, sanitize=False):
     """Run every seed of the generator `make` (seed -> program text). Returns {"count", "refused": [seeds], "wrong": [(seed, ir, exe)],
     "kinds": {what happened: how many}, "lines": printed lines}. A program the checker or the C
     backend refuses is counted in `refused`. The work is spread over several processes. With
-    `sanitize` the programs are built with gcc's AddressSanitizer instead (tests/asan.py), and
+    `sanitize` the programs are built with gcc's AddressSanitizer instead (boxtests/asan.py), and
     those that end well are also checked for leaks."""
     size = SANITIZED_BATCH if sanitize else BATCH
     seeds = list(seeds)

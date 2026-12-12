@@ -10,7 +10,6 @@ import sys
 
 from ramen import describe, fill_file, print_problem
 
-# flags for speed measurements only (CBACKEND.md section 5g): flag -> C macro
 # `ramen build` flags for speed measurements only (CBACKEND.md section 5g): flag -> C macro
 BENCH = {"--bench-no-overflow": ("RAMEN_NO_OVERFLOW_CHECKS", "overflow checks are off"),
          "--bench-no-positions": ("RAMEN_NO_POSITIONS", "errors show no call trail"),

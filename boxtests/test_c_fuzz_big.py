@@ -1,5 +1,5 @@
 """Bigger random numeric programs through the IR interpreter and the compiled program (Part 4b,
-item 5). The generator is tests/fuzzgen_big.py; the seeds are FIXED (0 to 1999), so the same
+item 5). The generator is boxtests/fuzzgen_big.py; the seeds are FIXED (0 to 1999), so the same
 2,000 programs run every time. stdout, stderr and the exit code must be equal byte for byte.
 For many more seeds run `python fuzz_long.py --seeds 20000`.
 The one exception: with RAMEN_SHORT_FUZZ set (.github/workflows/tests.yml does) only the first 300

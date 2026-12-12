@@ -6,7 +6,7 @@ float and bool expressions. Each must give exactly what `ramen run --ir` gives: 
 and exit code, byte for byte.
 
 To keep it fast, the programs are compiled in batches (100 per C file, each program with its
-own prefix, `p17_run`...), and one WSL session runs everything (tests/wsl_driver.py): each
+own prefix, `p17_run`...), and one WSL session runs everything (boxtests/wsl_driver.py): each
 compiled program is a fresh process, so the call counter and the trail start clean.
 """
 
@@ -66,7 +66,7 @@ def batch_source(parts):
 
 class CFuzzTests(unittest.TestCase):
     def test_the_driver_gives_the_bytes_of_the_command_line(self):
-        """tests/wsl_driver.py must give exactly what `python3 ramen.py run --ir` gives."""
+        """boxtests/wsl_driver.py must give exactly what `python3 ramen.py run --ir` gives."""
         problem = ctools.wsl_problem()
         if problem:
             self.skipTest(problem)

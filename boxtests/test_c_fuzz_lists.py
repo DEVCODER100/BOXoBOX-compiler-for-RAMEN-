@@ -1,5 +1,5 @@
 """Random programs with strings and lists through the IR interpreter and the compiled program
-(Stage 5). The generator is tests/fuzzgen_lists.py; the seeds are FIXED (0 to 299), so the same
+(Stage 5). The generator is boxtests/fuzzgen_lists.py; the seeds are FIXED (0 to 299), so the same
 300 programs run every time. stdout, stderr and the exit code must be equal byte for byte.
 (Only 300, because these programs are long: 2,000 would add ten minutes to the run on GitHub.)
 For many more seeds run `python fuzz_long.py --seeds 20000 --kind lists`.

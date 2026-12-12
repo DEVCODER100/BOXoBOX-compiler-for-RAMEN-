@@ -1,5 +1,5 @@
 """Random programs with Option and Result through the IR interpreter and the compiled program
-(Stage 7). The generator is tests/fuzzgen_options.py; the seeds are FIXED (0 to 299), so the same
+(Stage 7). The generator is boxtests/fuzzgen_options.py; the seeds are FIXED (0 to 299), so the same
 300 programs run every time. stdout, stderr and the exit code must be equal byte for byte, and
 the compiled programs (built with the memory check) must end holding nothing.
 For many more seeds run `python fuzz_long.py --seeds 20000 --kind options`.

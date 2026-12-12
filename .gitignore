@@ -8,3 +8,13 @@ dist/
 .idea/
 .vscode/
 .chunk_results/
+*.log
+fuzz_fail_*.rmn
+# working notes stay on the author's computer
+CLAUDE.md
+AGENTS.md
+*PROMPT*.md
+AUDIT_*.md
+LOG.md
+MEMORY.md
+*_REPORT.md

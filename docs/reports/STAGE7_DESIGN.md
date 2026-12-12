@@ -7,7 +7,7 @@ Written 2026-12-12, before any code. Stage 7 is the last stage of the long run.
 After Stage 5 and 6 the C backend translates numbers, strings and lists, and refuses what is
 left of Native subset v1: `Option[T]`, `Result[T, E]`, and the `match` that takes them apart.
 Four programs in `tests/native/` (`brackets`, `option_find`, `result_parser`, `to_text`) are
-refused for this reason (`NOT_YET` in `tests/test_c_backend.py`).
+refused for this reason (`NOT_YET` in `boxtests/test_c_backend.py`).
 
 After Stage 7:
 
@@ -121,17 +121,17 @@ test that the verifier still refuses `list.push xs, Some(xs)` after this stage.
 1. The four refused programs build and match `ramen run --ir` byte for byte, and are removed
    from `NOT_YET` (which becomes empty: the test that says what is refused changes to say that
    nothing in `tests/native/` is).
-2. **Coverage test** (`tests/test_c_coverage.py`): for every `.rmn` file in `examples/` and
+2. **Coverage test** (`boxtests/test_c_coverage.py`): for every `.rmn` file in `examples/` and
    `tests/native/`, and every function `nativecheck` marks compilable, the lowered function
    must be translated by `cbackend` and the C compiled without a warning (`compilable but not
    buildable` = 0). This needs a way to translate functions that `main` does not call
    (a keyword `everything=True` of `cbackend.generate`).
-3. **Corner programs** in `tests/test_c_memory.py` (so they also run under AddressSanitizer):
+3. **Corner programs** in `boxtests/test_c_memory.py` (so they also run under AddressSanitizer):
    an Option of a list, a list of Options of strings, `Result[str, str]` through a function,
    `x = Some(x.unwrap)`-like moves, `match` binding a string and then rebinding, an Option in an
    Option, a returned Option from inside a loop, `Err` of a list, a list of Results that is
    popped and set.
-4. **Random programs**: a new generator `tests/fuzzgen_options.py` (strings, lists, Options and
+4. **Random programs**: a new generator `boxtests/fuzzgen_options.py` (strings, lists, Options and
    Results, `match` on them, shared and frozen lists inside), run by `fuzz_long.py --kind
    options`, 300 seeds in the normal test run, thousands in the long run, and 200 under
    AddressSanitizer. Every program is also run by the leak check build.

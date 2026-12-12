@@ -26,4 +26,4 @@ uninitialised variables and calls with the wrong number of arguments. That is in
 proves nothing. The clang sanitizer check was added to the script afterwards. To try again, add
 strict warnings (`-Werror=uninitialized -Werror=strict-prototypes`) to the script first.
 
-The test that guards RAMEN itself is `tests/test_c_h13.py`.
+The test that guards RAMEN itself is `boxtests/test_c_h13.py`.

@@ -142,11 +142,11 @@ A leak prints the right answer, so comparing output cannot find it. Three extra 
      the test fails;
    - freed memory is overwritten with junk first, and a retain or release of junk stops the
      program: using something after it was freed shows up instead of working by luck.
-2. **AddressSanitizer and LeakSanitizer** (`tests/test_c_asan.py`): the same programs built with
+2. **AddressSanitizer and LeakSanitizer** (`boxtests/test_c_asan.py`): the same programs built with
    the system's `gcc -fsanitize=address,undefined`, which watches every memory access. It runs
    where `gcc` has them (Linux); `zig cc` does not have them. For programs that end in a runtime
    error, leak detection is off (section 6) and all other checks stay on.
-3. **Corner programs** (`tests/test_c_memory.py`) for the cases where counting is easy to get
+3. **Corner programs** (`boxtests/test_c_memory.py`) for the cases where counting is easy to get
    wrong: `x = x`, `s += s`, `xs[0] = xs[0]`, two names for one string and then `+=`, a popped
    item, a parameter made again with `let`, `return` from inside loops.
 

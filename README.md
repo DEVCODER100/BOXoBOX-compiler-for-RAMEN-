@@ -29,7 +29,8 @@ in [`CBACKEND.md`](CBACKEND.md); design documents are in [`docs/reports/`](docs/
 
 The lexer, parser, checker, typed tree, IR, lowering, verifier and IR interpreter are **the
 language** and stay in the ramen-lang repo. BOXoBOX imports them (`import lower`, `import
-irinterp`, ...). Install the language first. ramen-lang is a private repo, so pip needs access to it.
+irinterp`, ...). Install the language first. **ramen-lang is not public yet**, so for now only
+people with access to it can install BOXoBOX.
 
 Next to each other:
 

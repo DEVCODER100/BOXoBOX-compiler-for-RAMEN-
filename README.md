@@ -29,8 +29,7 @@ in [`CBACKEND.md`](CBACKEND.md); design documents are in [`docs/reports/`](docs/
 
 The lexer, parser, checker, typed tree, IR, lowering, verifier and IR interpreter are **the
 language** and stay in the ramen-lang repo. BOXoBOX imports them (`import lower`, `import
-irinterp`, ...). Install the language first. **ramen-lang is not public yet**, so for now only
-people with access to it can install BOXoBOX.
+irinterp`, ...). Install the language first.
 
 Next to each other:
 
@@ -50,8 +49,8 @@ pip install -e . --no-deps            # BOXoBOX itself
 export PATH="$HOME/.local/bin:$PATH"  # where zig is (see below)
 ```
 
-`pyproject.toml` names the dependency `ramen-lang @ git+https://github.com/DEVCODER100/ramen-lang.git@v0.9.0`
-(the tag BOXoBOX 0.1.0 compiles); `pip install -e ../ramen-lang` is what you use while both repos
+`pyproject.toml` pins the dependency to the ramen-lang commit of version 0.9.0 (`1ef0f72`), the
+version BOXoBOX 0.1.0 compiles; `pip install -e ../ramen-lang` is what you use while both repos
 are being worked on.
 
 RAMEN from v0.9.0 on has no compiler of its own: its `ramen build` calls the installed BOXoBOX, so
@@ -127,10 +126,8 @@ programs of each kind (about an hour and a half of GitHub minutes), and wait for
 gh workflow run long.yml --ref master -f ramen_lang_ref=master
 ```
 
-`ramen_lang_ref` is the ramen-lang branch or tag to test against. ramen-lang is private, so the
-workflow reads it with the repository secret `RAMEN_LANG_READ_TOKEN`: a fine-grained token with
-**Contents: Read-only** on `DEVCODER100/ramen-lang` and nothing else. When it expires, make a new
-one and replace the secret.
+`ramen_lang_ref` is the ramen-lang branch or tag to test against. ramen-lang is public, so the
+workflows need no secret.
 
 ## History
 

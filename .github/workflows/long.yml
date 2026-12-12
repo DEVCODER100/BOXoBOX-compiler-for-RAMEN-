@@ -33,7 +33,6 @@ jobs:
         with:
           repository: DEVCODER100/ramen-lang
           ref: ${{ inputs.ramen_lang_ref }}
-          token: ${{ secrets.RAMEN_LANG_READ_TOKEN }}
           path: ramen-lang
       - uses: actions/setup-python@v6
         with:

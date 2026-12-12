@@ -9,10 +9,10 @@ description = "BOXoBOX: the RAMEN compiler (RAMEN to C to a native program with 
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-# The language is NOT copied here: BOXoBOX uses its lexer, checker, IR and lowering. ramen-lang is
-# private, so pip needs access to it (a token in your git credentials). Locally:
+# The language is NOT copied here: BOXoBOX uses its lexer, checker, IR and lowering. The pin is the
+# ramen-lang commit of version 0.9.0. While working on both, use a checkout next to this one:
 #   pip install -e ../ramen-lang
-dependencies = ["ramen-lang @ git+https://github.com/DEVCODER100/ramen-lang.git@v0.9.0"]
+dependencies = ["ramen-lang @ git+https://github.com/DEVCODER100/ramen-lang.git@1ef0f72affad1b3f32d9f1d60ca4f3e8743dc10e"]
 
 [project.scripts]
 boxobox = "boxobox.cli:main"

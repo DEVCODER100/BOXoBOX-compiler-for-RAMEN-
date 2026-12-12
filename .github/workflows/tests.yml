@@ -1,8 +1,6 @@
 # BOXoBOX tests on Linux and Windows. Started BY HAND only (workflow_dispatch). The whole suite, split
 # into two parts per system (tools/ci_tests.py), with a SHORT run of the big random test. The long
 # random runs (thousands of programs) are in long.yml: run both BEFORE TAGGING A RELEASE.
-# ramen-lang is private: it is read with the repo secret RAMEN_LANG_READ_TOKEN (README.md, "CI").
-# The workflow does NOT create any token or secret.
 # Run it: gh workflow run tests.yml --ref master -f ramen_lang_ref=<tag>
 name: tests
 
@@ -36,7 +34,6 @@ jobs:
         with:
           repository: DEVCODER100/ramen-lang
           ref: ${{ inputs.ramen_lang_ref }}
-          token: ${{ secrets.RAMEN_LANG_READ_TOKEN }}
           path: ramen-lang
       - uses: actions/setup-python@v6
         with:

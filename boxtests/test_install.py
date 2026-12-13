@@ -17,6 +17,8 @@ from boxtests import BOX_ROOT
 
 NAME = "boxobox-compiler-linux-x86_64"
 VERSION_LINE = "BOXoBOX (compiles RAMEN 0.0.0)"
+STUDIO_LINE = ("# Written by the BOXoBOX Studio installer. uninstall.sh removes only a file with "
+               "this line.")
 
 
 def write(path, text, mode=0o644):
@@ -118,6 +120,33 @@ class Install(unittest.TestCase):
         code, output = self.install("--force")
         self.assertEqual(code, 0, output)
         self.assert_installed()
+
+    def test_the_command_the_studio_installer_wrote_is_replaced(self):
+        write(self.link, f"#!/bin/sh\n{STUDIO_LINE}\nexec /somewhere/boxobox \"$@\"\n", 0o755)
+        code, output = self.install()
+        self.assertEqual(code, 0, output)
+        self.assert_installed()
+
+    def test_the_studio_line_must_be_the_second_line_of_a_file(self):
+        text = f"#!/bin/sh\necho mine\n{STUDIO_LINE}\n"
+        write(self.link, text, 0o755)
+        code, output = self.install()
+        self.assertEqual(code, 1, output)
+        self.assertEqual(read(self.link), text)
+        # a link is not a file the Studio installer wrote, whatever it points to
+        other = os.path.join(self.work, "other")
+        write(other, f"#!/bin/sh\n{STUDIO_LINE}\n", 0o755)
+        os.remove(self.link)
+        os.symlink(other, self.link)
+        code, output = self.install()
+        self.assertEqual(code, 1, output)
+        self.assertEqual(os.readlink(self.link), other)
+
+    def test_uninstall_keeps_the_command_the_studio_installer_wrote(self):
+        write(self.link, f"#!/bin/sh\n{STUDIO_LINE}\n", 0o755)
+        code, output = self.uninstall()
+        self.assertEqual(code, 0, output)
+        self.assertIn(STUDIO_LINE, read(self.link))
 
     def test_a_folder_that_is_not_ours_is_never_removed(self):
         write(os.path.join(self.dest, "precious"), "keep me")

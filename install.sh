@@ -4,12 +4,15 @@
 #   ./install.sh            in an extracted release: installs the files next to this script
 #                           in a git clone: downloads the latest release and checks its SHA256
 #   ./install.sh --force    also replace a ~/.local/bin/boxobox that this script did not make
+#                           (the one the BOXoBOX Studio installer wrote is replaced without it)
 #
 # The program goes to ~/.local/share/boxobox-compiler/, the command to ~/.local/bin/boxobox.
 # zig is not included: the script checks for zig 0.17.1 and says how to get it.
 set -eu
 
 ZIG_VERSION=0.17.1
+# the second line of the ~/.local/bin/boxobox that the BOXoBOX Studio installer writes
+STUDIO_LINE='# Written by the BOXoBOX Studio installer. uninstall.sh removes only a file with this line.'
 name=boxobox-compiler-linux-x86_64
 # BOXOBOX_RELEASE_URL: another place to download from (the tests use a folder on this computer)
 url=${BOXOBOX_RELEASE_URL:-https://github.com/DEVCODER100/BOXoBOX-compiler-for-RAMEN-/releases/latest/download}
@@ -55,6 +58,11 @@ fetch_release() {
     source=$temporary/unpacked/$name
     [ -f "$source/BOXOBOX_RELEASE" ] && [ -x "$source/app/boxobox" ] ||
         fail "the downloaded file is not a BOXoBOX release"
+}
+
+# written_by_studio FILE: a file of its own (not a link) with the Studio installer's line
+written_by_studio() {
+    [ -f "$1" ] && [ ! -L "$1" ] && [ "$(sed -n 2p "$1")" = "$STUDIO_LINE" ]
 }
 
 check_zig() {
@@ -115,7 +123,8 @@ main() {
         fail "$link is a folder. Move it away first."
     fi
     if [ -e "$link" ] || [ -L "$link" ]; then
-        if [ -z "$force" ] && [ "$(readlink "$link" || true)" != "$program" ]; then
+        if [ -z "$force" ] && [ "$(readlink "$link" || true)" != "$program" ] &&
+            ! written_by_studio "$link"; then
             fail "$link exists and was not made by this script (a pip install, for example).
 Remove it, or run ./install.sh --force to replace it."
         fi

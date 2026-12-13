@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 (not released yet)
+
+### Fixed
+
+- `boxobox build` no longer says "the program is nested too deeply" for programs that `ramen build`
+  accepts (it refused 100 brackets inside each other).
+
 ## 0.1.1 (2026-12-13)
 
 **Warning: in 0.1.0, `boxobox build` could overwrite your source file.** The compiled program was

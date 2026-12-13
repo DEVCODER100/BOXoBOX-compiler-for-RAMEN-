@@ -20,6 +20,15 @@ def boxobox_command(*arguments):
     return done.stdout, done.stderr, done.returncode
 
 
+def nested_program(folder, depth):
+    """A program with one expression in `depth` pairs of brackets, saved in `folder`."""
+    path = os.path.join(folder, "deep.rmn")
+    with open(path, "w", encoding="utf-8", newline="\n") as file:
+        file.write("fn main() -> None:\n    let x = " + "(" * depth + "1" + " + 1)" * depth
+                   + "\n    print(x)\n")
+    return path
+
+
 class Command(unittest.TestCase):
     def test_this_repos_boxobox_is_the_one_used(self):
         self.assertTrue(os.path.abspath(boxobox.__file__).startswith(BOX_ROOT), boxobox.__file__)
@@ -69,6 +78,23 @@ class Command(unittest.TestCase):
                 out, err, code = boxobox_command("build", FIB, "-o", output)
                 self.assertEqual((code, out), (1, ""), err)
                 self.assertNotIn("Traceback", err)
+
+    @unittest.skipIf(ctools.find_zig() is None, "zig is not installed")
+    def test_nesting_that_ramen_build_accepts_is_built(self):
+        # 400 brackets: `ramen run` and `ramen build` take this, `boxobox build` must too
+        with tempfile.TemporaryDirectory() as folder:
+            source = nested_program(folder, 400)
+            exe = os.path.join(folder, "deep")
+            out, err, code = boxobox_command("build", source, "-o", exe,
+                                             "--target", ctools.HOST_TARGET)
+            self.assertEqual((code, out), (0, f"built {exe}\n"), err)
+
+    def test_far_too_much_nesting_is_an_error_not_a_traceback(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out, err, code = boxobox_command("build", nested_program(folder, 20000))
+            self.assertEqual((code, out), (1, ""), err)
+            self.assertIn("nested too deeply", err)
+            self.assertNotIn("Traceback", err)
 
     @unittest.skipIf(ctools.find_zig() is None, "zig is not installed")
     def test_build_makes_a_program_and_the_c_file(self):

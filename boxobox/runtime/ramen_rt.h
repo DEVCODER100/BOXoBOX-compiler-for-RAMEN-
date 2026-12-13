@@ -159,7 +159,9 @@ static inline int rt_int_text(int64_t value, char *out) {
  * still may (near a power of two the gaps between doubles differ), and at most one can. */
 static inline bool rt_digits_of(double x, int p, uint64_t *digits, int *low_exponent) {
     char buffer[40];
-    snprintf(buffer, sizeof buffer, "%.*e", p - 1, x);
+    /* p is 1..17. The limit is written out for gcc 11, which else warns that buffer is small */
+    int after_point = p < 17 ? p - 1 : 16;
+    snprintf(buffer, sizeof buffer, "%.*e", after_point, x);
     uint64_t d = 0;
     const char *c = buffer;
     if (*c == '-')

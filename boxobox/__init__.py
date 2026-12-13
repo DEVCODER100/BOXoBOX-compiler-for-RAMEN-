@@ -2,4 +2,4 @@
 program with zig. It uses the language's own modules (lexer, parser, checker, lowering, IR); the
 language never imports it, except that `ramen build` calls it when it is installed."""
 
-VERSION = "0.9.0"  # the RAMEN version this BOXoBOX compiles (BOXoBOX itself is 0.1.0, see pyproject.toml)
+VERSION = "0.9.0"  # the RAMEN version this BOXoBOX compiles (BOXoBOX itself is 0.1.1, see pyproject.toml)

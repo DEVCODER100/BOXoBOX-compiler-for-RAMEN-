@@ -1,0 +1,6 @@
+# The smallest program: boxobox build hello.rmn --run
+
+fn main() -> None:
+    print("hello")
+
+main()

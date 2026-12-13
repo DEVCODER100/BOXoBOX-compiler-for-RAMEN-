@@ -2,7 +2,7 @@
 
 **BOXoBOX is the compiler of the [RAMEN](https://github.com/DEVCODER100/ramen-lang) programming
 language.** It turns a RAMEN program into C and builds a native program with
-[zig](https://ziglang.org) (`zig cc`). This is version **0.1.1**, and it **compiles RAMEN v0.9.0**.
+[zig](https://ziglang.org) (`zig cc`). This is version **0.2.0**, and it **compiles RAMEN v0.9.1**.
 
 ```bash
 boxobox build hello.rmn -o hello        # make a program (Linux, or --target windows)
@@ -12,6 +12,59 @@ boxobox build hello.rmn --emit-c        # also keep the C file
 
 The program prints exactly what `ramen run --ir hello.rmn` prints: the same text, the same error
 messages, the same exit code. That is what the tests check, byte for byte.
+
+## Download and install
+
+For Linux x86_64 (glibc 2.35 or newer: Ubuntu 22.04, Linux Mint 21 and later). You do not need
+Python. You do need **zig 0.17.1**, which is not included.
+
+**From a release:** download `boxobox-compiler-linux-x86_64.tar.gz` from the
+[latest release](https://github.com/DEVCODER100/BOXoBOX-compiler-for-RAMEN-/releases/latest), then:
+
+```bash
+tar -xzf boxobox-compiler-linux-x86_64.tar.gz
+cd boxobox-compiler-linux-x86_64
+./install.sh
+```
+
+The `.sha256` file next to it checks the download: `sha256sum -c
+boxobox-compiler-linux-x86_64.tar.gz.sha256`.
+
+**From a git clone:** the script downloads the latest release and checks its SHA256.
+
+```bash
+git clone https://github.com/DEVCODER100/BOXoBOX-compiler-for-RAMEN-.git BOXoBOX
+cd BOXoBOX
+./install.sh
+```
+
+The program goes to `~/.local/share/boxobox-compiler/` and the command to `~/.local/bin/boxobox`.
+No `sudo`. If another `boxobox` is already there (a `pip` install, for example), the script stops;
+`./install.sh --force` replaces it. The `boxobox` command of the BOXoBOX Studio app is replaced
+without `--force`.
+
+**zig:** download the Linux x86_64 archive of 0.17.1 from <https://ziglang.org/download/>, unpack it
+(for example into `~/.local/`) and link it into your PATH, or set `RAMEN_ZIG` to the full path of the
+`zig` program:
+
+```bash
+ln -s ~/.local/THE-ZIG-FOLDER/zig ~/.local/bin/zig
+```
+
+**Check it:**
+
+```bash
+boxobox --version                              # BOXoBOX (compiles RAMEN 0.9.1)
+boxobox build examples/hello.rmn --run         # in a clone; prints: hello
+```
+
+**Remove it:** `sh ~/.local/share/boxobox-compiler/uninstall.sh`
+
+The program contains Python, OpenSSL and other libraries. Their license notices are in
+`app/licenses/` of the release, and in `~/.local/share/boxobox-compiler/app/licenses/`.
+
+`ramen build` of RAMEN 0.9.1 and newer uses this command. To work on BOXoBOX itself, install it
+from source as described below.
 
 ## What it compiles
 
@@ -49,8 +102,8 @@ pip install -e . --no-deps            # BOXoBOX itself
 export PATH="$HOME/.local/bin:$PATH"  # where zig is (see below)
 ```
 
-`pyproject.toml` pins the dependency to the ramen-lang commit of version 0.9.0 (`1ef0f72`), the
-version BOXoBOX 0.1.1 compiles; `pip install -e ../ramen-lang` is what you use while both repos
+`pyproject.toml` pins the dependency to the ramen-lang commit of version 0.9.1 (`e7b125c`), the
+version BOXoBOX 0.2.0 compiles; `pip install -e ../ramen-lang` is what you use while both repos
 are being worked on.
 
 RAMEN from v0.9.0 on has no compiler of its own: its `ramen build` calls the installed BOXoBOX, so
@@ -76,6 +129,20 @@ fn main() -> None:
 ```bash
 boxobox build hello.rmn --run           # prints: hello
 ```
+
+## Release
+
+```bash
+tools/build_release.sh                  # dist/boxobox-compiler-linux-x86_64.tar.gz and .sha256
+python tools/check_release.py dist/boxobox-compiler-linux-x86_64.tar.gz \
+    --ramen .venv/bin/ramen --programs ../ramen-lang/tests/native
+```
+
+`check_release.py` installs the built release into a temporary HOME and compares every program with
+`ramen run`; the `ramen` you give it must be the version that BOXoBOX compiles. A program built on
+your computer needs a glibc as new as yours; the released one is built on ubuntu-22.04.
+`.github/workflows/release.yml` does both on a `v*` tag and makes the release. Run `long.yml` first
+(see CI).
 
 ## Tests
 
@@ -144,6 +211,9 @@ through the old paths at the project root. BOXoBOX's own releases are `v0.1.0` a
 | `CBACKEND.md` | the design |
 | `docs/reports/` | the design documents (strings and lists, memory, Option/Result) |
 | `fuzz_long.py`, `benchmark_c.py` | long random run, speed table |
+| `install.sh`, `uninstall.sh` | install and remove the standalone compiler |
+| `tools/` | the release build and its test, the CI test runner |
+| `examples/` | small programs that BOXoBOX compiles |
 
 ## License
 

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.0 (2026-12-13)
+
+### Changed
+
+- Compiles RAMEN 0.9.1 (0.1.1 compiled RAMEN 0.9.0).
+
+### Added
+
+- A standalone `boxobox` for Linux x86_64 on GitHub Releases: no Python needed. zig 0.17.1 is not
+  included.
+- `install.sh` and `uninstall.sh`.
+- The license notices of the libraries inside the program, in `app/licenses/`.
+- Example programs in `examples/`.
+
+### Fixed
+
+- `boxobox build` no longer says "the program is nested too deeply" for programs that `ramen build`
+  accepts (it refused 100 brackets inside each other). On Python 3.10 (a `pip` install; the
+  standalone program has 3.12) the limit is lower, so that a very deep file is an error, not a crash.
+
 ## 0.1.1 (2026-12-13)
 
 **Warning: in 0.1.0, `boxobox build` could overwrite your source file.** The compiled program was

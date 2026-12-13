@@ -1,0 +1,16 @@
+# Loops and if: 1 to 30, with Fizz for 3 and Buzz for 5.
+
+fn word(n: int) -> str:
+    if n % 15 == 0:
+        return "FizzBuzz"
+    elif n % 3 == 0:
+        return "Fizz"
+    elif n % 5 == 0:
+        return "Buzz"
+    return str(n)
+
+fn main() -> None:
+    for i in range(1, 31):
+        print(word(i))
+
+main()

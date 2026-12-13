@@ -1,0 +1,16 @@
+# Text: which words read the same from both ends?
+
+fn reversed(word: str) -> str:
+    let mut out = ""
+    for i in range(len(word)):
+        out = word[i] + out
+    return out
+
+fn main() -> None:
+    for word in ["level", "ramen", "noon", "box", "été"]:
+        if reversed(word) == word:
+            print(word, "is a palindrome")
+        else:
+            print(word, "backwards is", reversed(word))
+
+main()

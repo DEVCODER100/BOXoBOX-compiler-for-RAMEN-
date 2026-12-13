@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 import boxobox
-from boxobox import ctools
+from boxobox import cli, ctools
 from boxtests import BOX_ROOT, CLI_HERE
 from tests.helpers import ROOT
 
@@ -20,11 +20,34 @@ def boxobox_command(*arguments):
     return done.stdout, done.stderr, done.returncode
 
 
+def nested_program(folder, depth):
+    """A program with one expression in `depth` pairs of brackets, saved in `folder`."""
+    path = os.path.join(folder, "deep.rmn")
+    with open(path, "w", encoding="utf-8", newline="\n") as file:
+        file.write("fn main() -> None:\n    let x = " + "(" * depth + "1" + " + 1)" * depth
+                   + "\n    print(x)\n")
+    return path
+
+
 class Command(unittest.TestCase):
     def test_this_repos_boxobox_is_the_one_used(self):
         self.assertTrue(os.path.abspath(boxobox.__file__).startswith(BOX_ROOT), boxobox.__file__)
         out, err, code = boxobox_command("--version")
         self.assertEqual((code, out), (0, f"BOXoBOX (compiles RAMEN {boxobox.VERSION})\n"))
+
+    def test_the_recursion_limit_is_lower_below_python_3_11(self):
+        # there 10000 ends a deeply nested file with a segfault, before any RecursionError
+        self.assertEqual(cli.recursion_limit((3, 10, 22)), 4000)
+        self.assertEqual(cli.recursion_limit((3, 11, 0)), 10000)
+        self.assertEqual(cli.recursion_limit((3, 12, 3)), 10000)
+
+    def test_the_command_sets_that_limit(self):
+        code = ("import sys\nfrom boxobox import cli\ncli.main(['--version'])\n"
+                "print(sys.getrecursionlimit())")
+        done = subprocess.run([sys.executable, "-c", code], cwd=BOX_ROOT, capture_output=True,
+                              text=True, encoding="utf-8")
+        self.assertEqual(done.stdout.split()[-1], str(cli.recursion_limit(sys.version_info)),
+                         done.stderr)
 
     def test_usage_without_build(self):
         out, err, code = boxobox_command()
@@ -69,6 +92,25 @@ class Command(unittest.TestCase):
                 out, err, code = boxobox_command("build", FIB, "-o", output)
                 self.assertEqual((code, out), (1, ""), err)
                 self.assertNotIn("Traceback", err)
+
+    @unittest.skipIf(ctools.find_zig() is None, "zig is not installed")
+    def test_nesting_that_ramen_build_accepts_is_built(self):
+        # far more than the 100 brackets that Python's own limit of 1000 allows. Below 3.11 the limit
+        # is 4000, not 10000, and 400 brackets are over it
+        depth = 400 if sys.version_info >= (3, 11) else 300
+        with tempfile.TemporaryDirectory() as folder:
+            source = nested_program(folder, depth)
+            exe = os.path.join(folder, "deep")
+            out, err, code = boxobox_command("build", source, "-o", exe,
+                                             "--target", ctools.HOST_TARGET)
+            self.assertEqual((code, out), (0, f"built {exe}\n"), err)
+
+    def test_far_too_much_nesting_is_an_error_not_a_traceback(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out, err, code = boxobox_command("build", nested_program(folder, 20000))
+            self.assertEqual((code, out), (1, ""), err)
+            self.assertIn("nested too deeply", err)
+            self.assertNotIn("Traceback", err)
 
     @unittest.skipIf(ctools.find_zig() is None, "zig is not installed")
     def test_build_makes_a_program_and_the_c_file(self):

@@ -1,0 +1,17 @@
+# Lists: every prime number below 200.
+
+fn is_prime(n: int, primes: list[int]) -> bool:
+    for p in primes:
+        if n % p == 0:
+            return False
+    return True
+
+fn main() -> None:
+    let mut primes: list[int] = []
+    for n in range(2, 200):
+        if is_prime(n, primes):
+            primes.append(n)
+    print(len(primes), "primes below 200")
+    print(primes)
+
+main()

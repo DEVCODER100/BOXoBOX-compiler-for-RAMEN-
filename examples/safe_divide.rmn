@@ -1,0 +1,16 @@
+# Result: an error is a value that the program must look at.
+
+fn divide(a: int, b: int) -> Result[float, str]:
+    if b == 0:
+        return Err("cannot divide by zero")
+    return Ok(a / b)
+
+fn main() -> None:
+    for b in [4, 3, 0]:
+        match divide(10, b):
+            case Ok(value):
+                print("10 /", b, "=", value)
+            case Err(message):
+                print("10 /", b, ":", message)
+
+main()

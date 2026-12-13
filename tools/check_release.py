@@ -47,6 +47,25 @@ def write(path, content):
         file.write(content)
 
 
+def check_notices(app):
+    """Every bundled library is named in app/licenses/README.txt, and its files are there."""
+    folder = os.path.join(app, "licenses")
+    if not check(os.path.isfile(os.path.join(folder, "README.txt")), "the license notices"):
+        return
+    with open(os.path.join(folder, "README.txt"), encoding="utf-8") as file:
+        entries = [line.rsplit(": ", 1) for line in file.read().splitlines() if ": " in line]
+    for covers, name in entries:
+        path = os.path.join(folder, name)
+        check(os.path.isfile(path) and os.path.getsize(path) > 0, f"the notice {name}")
+    covered = {covers for covers, _ in entries}
+    for library in glob.glob(os.path.join(app, "_internal", "*.so*")):
+        name = os.path.basename(library)
+        check(name in covered or name.startswith("libpython"), f"a license notice for {name}")
+    for name in ("libssl.so.3", "libcrypto.so.3"):  # OpenSSL must not be missed
+        if os.path.exists(os.path.join(app, "_internal", name)):
+            check(name in covered, f"a license notice for {name}")
+
+
 def main():
     parser = argparse.ArgumentParser(description="test a built release")
     parser.add_argument("archive", help="the .tar.gz; its .sha256 must be next to it")
@@ -72,6 +91,7 @@ def main():
         release = os.path.join(clean, NAME)
         for name in ("install.sh", "uninstall.sh", "LICENSE", "README.md", "BOXOBOX_RELEASE"):
             check(os.path.isfile(os.path.join(release, name)), f"the release has {name}")
+        check_notices(os.path.join(release, "app"))
         home, work, zig_folder = (os.path.join(clean, n) for n in ("home", "work", "zig-only"))
         for folder in (home, work, zig_folder):
             os.mkdir(folder)

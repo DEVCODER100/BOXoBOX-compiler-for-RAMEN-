@@ -40,7 +40,8 @@ cd BOXoBOX
 
 The program goes to `~/.local/share/boxobox-compiler/` and the command to `~/.local/bin/boxobox`.
 No `sudo`. If another `boxobox` is already there (a `pip` install, for example), the script stops;
-`./install.sh --force` replaces it.
+`./install.sh --force` replaces it. The `boxobox` command of the BOXoBOX Studio app is replaced
+without `--force`.
 
 **zig:** download the Linux x86_64 archive of 0.17.1 from <https://ziglang.org/download/>, unpack it
 (for example into `~/.local/`) and link it into your PATH, or set `RAMEN_ZIG` to the full path of the
@@ -58,6 +59,9 @@ boxobox build examples/hello.rmn --run         # in a clone; prints: hello
 ```
 
 **Remove it:** `sh ~/.local/share/boxobox-compiler/uninstall.sh`
+
+The program contains Python, OpenSSL and other libraries. Their license notices are in
+`app/licenses/` of the release, and in `~/.local/share/boxobox-compiler/app/licenses/`.
 
 `ramen build` of RAMEN 0.9.1 and newer uses this command. To work on BOXoBOX itself, install it
 from source as described below.

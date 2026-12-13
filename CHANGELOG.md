@@ -7,6 +7,7 @@
 - A standalone `boxobox` for Linux x86_64 on GitHub Releases: no Python needed. zig 0.17.1 is not
   included.
 - `install.sh` and `uninstall.sh`.
+- The license notices of the libraries inside the program, in `app/licenses/`.
 - Example programs in `examples/`.
 
 ### Fixed

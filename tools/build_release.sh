@@ -3,8 +3,9 @@
 #
 #   tools/build_release.sh [folder]      the two files go into `folder` (default: dist/)
 #
-# Needs Python 3.10 or newer with venv, git, and a network: PyInstaller comes from PyPI and RAMEN
-# from GitHub, at the commit that pyproject.toml pins. Everything is built in a temporary folder.
+# Needs Debian or Ubuntu (for the license notices), Python 3.12 with venv, git, and a network:
+# PyInstaller comes from PyPI and RAMEN from GitHub, at the commit that pyproject.toml pins.
+# Everything is built in a temporary folder.
 # The program runs on systems whose glibc is at least as new as the one it was built on.
 set -eu
 
@@ -46,6 +47,9 @@ cd "$work"
 language=$("$python" -c 'import boxobox; print(boxobox.VERSION)')
 mkdir -p "$work/stage/$name"
 cp -r "$work/dist/boxobox" "$work/stage/$name/app"
+# inside app/, so that whoever copies the program copies the notices with it
+"$python" "$root/tools/license_notices.py" "$work/pyinstaller/boxobox/COLLECT-00.toc" \
+    "$work/stage/$name/app"
 cp "$root/install.sh" "$root/uninstall.sh" "$root/LICENSE" "$root/README.md" "$work/stage/$name/"
 chmod 755 "$work/stage/$name/install.sh" "$work/stage/$name/uninstall.sh"
 echo "boxobox-compiler $version, compiles RAMEN $language (ramen-lang $pin)" \

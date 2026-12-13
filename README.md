@@ -2,7 +2,7 @@
 
 **BOXoBOX is the compiler of the [RAMEN](https://github.com/DEVCODER100/ramen-lang) programming
 language.** It turns a RAMEN program into C and builds a native program with
-[zig](https://ziglang.org) (`zig cc`). This is version **0.2.0**, and it **compiles RAMEN v0.9.0**.
+[zig](https://ziglang.org) (`zig cc`). This is version **0.2.0**, and it **compiles RAMEN v0.9.1**.
 
 ```bash
 boxobox build hello.rmn -o hello        # make a program (Linux, or --target windows)
@@ -54,7 +54,7 @@ ln -s ~/.local/THE-ZIG-FOLDER/zig ~/.local/bin/zig
 **Check it:**
 
 ```bash
-boxobox --version                              # BOXoBOX (compiles RAMEN 0.9.0)
+boxobox --version                              # BOXoBOX (compiles RAMEN 0.9.1)
 boxobox build examples/hello.rmn --run         # in a clone; prints: hello
 ```
 
@@ -102,7 +102,7 @@ pip install -e . --no-deps            # BOXoBOX itself
 export PATH="$HOME/.local/bin:$PATH"  # where zig is (see below)
 ```
 
-`pyproject.toml` pins the dependency to the ramen-lang commit of version 0.9.0 (`1ef0f72`), the
+`pyproject.toml` pins the dependency to the ramen-lang commit of version 0.9.1 (`e7b125c`), the
 version BOXoBOX 0.2.0 compiles; `pip install -e ../ramen-lang` is what you use while both repos
 are being worked on.
 

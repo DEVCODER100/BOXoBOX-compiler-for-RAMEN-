@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.2.0 (not released yet)
+## 0.2.0 (2026-12-13)
+
+### Changed
+
+- Compiles RAMEN 0.9.1 (0.1.1 compiled RAMEN 0.9.0).
 
 ### Added
 

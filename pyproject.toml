@@ -5,14 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "boxobox"
 version = "0.2.0"
-description = "BOXoBOX: the RAMEN compiler (RAMEN to C to a native program with zig). Compiles RAMEN v0.9.0."
+description = "BOXoBOX: the RAMEN compiler (RAMEN to C to a native program with zig). Compiles RAMEN v0.9.1."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 # The language is NOT copied here: BOXoBOX uses its lexer, checker, IR and lowering. The pin is the
-# ramen-lang commit of version 0.9.0. While working on both, use a checkout next to this one:
+# ramen-lang commit of version 0.9.1. While working on both, use a checkout next to this one:
 #   pip install -e ../ramen-lang
-dependencies = ["ramen-lang @ git+https://github.com/DEVCODER100/ramen-lang.git@1ef0f72affad1b3f32d9f1d60ca4f3e8743dc10e"]
+dependencies = ["ramen-lang @ git+https://github.com/DEVCODER100/ramen-lang.git@e7b125c3a57e3c475b03c7664503caaa8b261402"]
 
 [project.scripts]
 boxobox = "boxobox.cli:main"

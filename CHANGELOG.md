@@ -2,6 +2,13 @@
 
 ## 0.2.0 (not released yet)
 
+### Added
+
+- A standalone `boxobox` for Linux x86_64 on GitHub Releases: no Python needed. zig 0.17.1 is not
+  included.
+- `install.sh` and `uninstall.sh`.
+- Example programs in `examples/`.
+
 ### Fixed
 
 - `boxobox build` no longer says "the program is nested too deeply" for programs that `ramen build`

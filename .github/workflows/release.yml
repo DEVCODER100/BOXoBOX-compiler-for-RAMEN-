@@ -1,0 +1,137 @@
+# The standalone compiler for GitHub Releases: boxobox-compiler-linux-x86_64.tar.gz and its .sha256.
+#
+# A tag `v*` (the version in pyproject.toml) runs the tests, builds, tests the built program in a
+# clean folder and attaches the two files to a new release. A pull request that touches the release
+# files, or a start by hand, does the same WITHOUT making a release: the files are only kept as an
+# artifact of the run. The long random tests are in long.yml: run them before tagging.
+#
+# ramen-lang is checked out at the commit that pyproject.toml pins. ubuntu-22.04 on purpose: the
+# program runs on every Linux with glibc 2.35 or newer.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - install.sh
+      - uninstall.sh
+      - pyproject.toml
+      - tools/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      RAMEN_SHORT_FUZZ: "1"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: BOXoBOX
+      - name: The ramen-lang commit that pyproject.toml pins
+        id: language
+        run: |
+          pin=$(sed -n 's/.*ramen-lang\.git@\([0-9a-f]*\)".*/\1/p' BOXoBOX/pyproject.toml)
+          test -n "$pin"
+          echo "pin=$pin" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        with:
+          repository: DEVCODER100/ramen-lang
+          ref: ${{ steps.language.outputs.pin }}
+          path: ramen-lang
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install zig
+        run: |
+          python -m pip install ziglang==0.17.1
+          python -c "import os, ziglang; print(os.path.dirname(ziglang.__file__))" >> "$GITHUB_PATH"
+      - name: Install ramen-lang and BOXoBOX
+        working-directory: BOXoBOX
+        run: |
+          python -m pip install setuptools wheel
+          python -m pip install -e ../ramen-lang
+          python -m pip install -e . --no-deps
+      - name: Tests (byte for byte against `ramen run --ir`)
+        working-directory: BOXoBOX
+        run: python tools/ci_tests.py --part ${{ matrix.part }}/2
+
+  build:
+    needs: test
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: BOXoBOX
+      - name: The ramen-lang commit that pyproject.toml pins
+        id: language
+        run: |
+          pin=$(sed -n 's/.*ramen-lang\.git@\([0-9a-f]*\)".*/\1/p' BOXoBOX/pyproject.toml)
+          test -n "$pin"
+          echo "pin=$pin" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        with:
+          repository: DEVCODER100/ramen-lang
+          ref: ${{ steps.language.outputs.pin }}
+          path: ramen-lang
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: The tag is the version in pyproject.toml
+        if: startsWith(github.ref, 'refs/tags/')
+        working-directory: BOXoBOX
+        run: test "$GITHUB_REF_NAME" = "v$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)"
+      - name: Install zig
+        run: |
+          python -m pip install ziglang==0.17.1
+          python -c "import os, ziglang; print(os.path.dirname(ziglang.__file__))" >> "$GITHUB_PATH"
+      - name: Build
+        working-directory: BOXoBOX
+        run: tools/build_release.sh dist
+      # its own environment: `ramen run` is what the built programs are compared with
+      - name: Test the release in a clean folder
+        working-directory: BOXoBOX
+        run: |
+          python -m venv "$RUNNER_TEMP/ramen"
+          "$RUNNER_TEMP/ramen/bin/python" -m pip install --quiet ../ramen-lang
+          python tools/check_release.py dist/boxobox-compiler-linux-x86_64.tar.gz \
+            --ramen "$RUNNER_TEMP/ramen/bin/ramen" --programs ../ramen-lang/tests/native
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-files
+          path: |
+            BOXoBOX/dist/boxobox-compiler-linux-x86_64.tar.gz
+            BOXoBOX/dist/boxobox-compiler-linux-x86_64.tar.gz.sha256
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-files
+      # fails, and changes nothing, when there already is a release for this tag
+      - name: Make the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            boxobox-compiler-linux-x86_64.tar.gz boxobox-compiler-linux-x86_64.tar.gz.sha256 \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "BOXoBOX $GITHUB_REF_NAME" \
+            --notes "The RAMEN compiler for Linux x86_64. Extract and run ./install.sh. See README.md and CHANGELOG.md."

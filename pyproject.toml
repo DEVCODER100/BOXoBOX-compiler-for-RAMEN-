@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "boxobox"
-version = "0.1.1"
+version = "0.2.0"
 description = "BOXoBOX: the RAMEN compiler (RAMEN to C to a native program with zig). Compiles RAMEN v0.9.0."
 readme = "README.md"
 requires-python = ">=3.10"

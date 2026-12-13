@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 import boxobox
-from boxobox import ctools
+from boxobox import cli, ctools
 from boxtests import BOX_ROOT, CLI_HERE
 from tests.helpers import ROOT
 
@@ -34,6 +34,20 @@ class Command(unittest.TestCase):
         self.assertTrue(os.path.abspath(boxobox.__file__).startswith(BOX_ROOT), boxobox.__file__)
         out, err, code = boxobox_command("--version")
         self.assertEqual((code, out), (0, f"BOXoBOX (compiles RAMEN {boxobox.VERSION})\n"))
+
+    def test_the_recursion_limit_is_lower_below_python_3_11(self):
+        # there 10000 ends a deeply nested file with a segfault, before any RecursionError
+        self.assertEqual(cli.recursion_limit((3, 10, 22)), 4000)
+        self.assertEqual(cli.recursion_limit((3, 11, 0)), 10000)
+        self.assertEqual(cli.recursion_limit((3, 12, 3)), 10000)
+
+    def test_the_command_sets_that_limit(self):
+        code = ("import sys\nfrom boxobox import cli\ncli.main(['--version'])\n"
+                "print(sys.getrecursionlimit())")
+        done = subprocess.run([sys.executable, "-c", code], cwd=BOX_ROOT, capture_output=True,
+                              text=True, encoding="utf-8")
+        self.assertEqual(done.stdout.split()[-1], str(cli.recursion_limit(sys.version_info)),
+                         done.stderr)
 
     def test_usage_without_build(self):
         out, err, code = boxobox_command()
@@ -81,9 +95,11 @@ class Command(unittest.TestCase):
 
     @unittest.skipIf(ctools.find_zig() is None, "zig is not installed")
     def test_nesting_that_ramen_build_accepts_is_built(self):
-        # 400 brackets: `ramen run` and `ramen build` take this, `boxobox build` must too
+        # far more than the 100 brackets that Python's own limit of 1000 allows. Below 3.11 the limit
+        # is 4000, not 10000, and 400 brackets are over it
+        depth = 400 if sys.version_info >= (3, 11) else 300
         with tempfile.TemporaryDirectory() as folder:
-            source = nested_program(folder, 400)
+            source = nested_program(folder, depth)
             exe = os.path.join(folder, "deep")
             out, err, code = boxobox_command("build", source, "-o", exe,
                                              "--target", ctools.HOST_TARGET)

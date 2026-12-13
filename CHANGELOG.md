@@ -13,7 +13,8 @@
 ### Fixed
 
 - `boxobox build` no longer says "the program is nested too deeply" for programs that `ramen build`
-  accepts (it refused 100 brackets inside each other).
+  accepts (it refused 100 brackets inside each other). On Python 3.10 (a `pip` install; the
+  standalone program has 3.12) the limit is lower, so that a very deep file is an error, not a crash.
 
 ## 0.1.1 (2026-12-13)
 
